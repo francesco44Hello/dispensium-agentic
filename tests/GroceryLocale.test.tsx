@@ -6,6 +6,7 @@ import { LocaleProvider } from '../components/i18n/LocaleProvider';
 import { createGroceryService } from '../services/groceryService';
 import { createMemoryDataBackend } from '../services/dataBackends/memoryDataBackend';
 import { createPreferenceService } from '../services/preferenceService';
+import { createShopService } from '../services/shopService';
 
 afterEach(() => {
   cleanup();
@@ -26,6 +27,7 @@ describe('GroceryList in Italian', () => {
           uid="alice"
           service={service}
           preferences={createPreferenceService(createMemoryDataBackend().preferences)}
+          shops={createShopService(createMemoryDataBackend().shops)}
         />
       </LocaleProvider>,
     );
@@ -48,6 +50,7 @@ describe('GroceryList in Italian', () => {
           uid="alice"
           service={createGroceryService(backend.groceries)}
           preferences={createPreferenceService(backend.preferences)}
+          shops={createShopService(backend.shops)}
         />
       </LocaleProvider>,
     );

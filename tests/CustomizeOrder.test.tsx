@@ -4,6 +4,7 @@ import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testi
 import { GroceryList } from '../components/groceries/GroceryList';
 import { createGroceryService } from '../services/groceryService';
 import { createPreferenceService } from '../services/preferenceService';
+import { createShopService } from '../services/shopService';
 import { createMemoryDataBackend } from '../services/dataBackends/memoryDataBackend';
 
 const HID = 'hh-1';
@@ -18,7 +19,7 @@ async function setup(names: string[] = [], savedOrder?: string[]) {
   const preferences = createPreferenceService(backend.preferences);
   for (const name of names) await groceries.addItem(HID, 'alice', name);
   if (savedOrder) await preferences.saveCategoryOrder('alice', savedOrder);
-  render(<GroceryList householdId={HID} uid="alice" service={groceries} preferences={preferences} />);
+  render(<GroceryList householdId={HID} uid="alice" service={groceries} preferences={preferences} shops={createShopService(backend.shops)} />);
   return { preferences, backend };
 }
 
@@ -68,7 +69,7 @@ describe('custom category order', () => {
     expect(screen.getByRole('checkbox', { name: 'milk' })).toBeTruthy();
   });
 
-  it('opens a Customize sheet listing every category with its position, and no Shops tab yet', async () => {
+  it('opens a Customize sheet on the Order tab, listing every category with its position', async () => {
     await setup();
     const sheet = await openSheet();
     const rows = sheetRows(sheet);
@@ -77,7 +78,8 @@ describe('custom category order', () => {
     expect(rows[0]).toContain('1');
     expect(rows[10]).toContain('other');
     expect(within(sheet).getByText('Only you see this order. It follows you on every device.')).toBeTruthy();
-    expect(within(sheet).queryByRole('tab', { name: /shops/i })).toBeNull();
+    // #116 added the Shops tab; the sheet still opens on Order.
+    expect(within(sheet).getByRole('tab', { name: 'Order' }).getAttribute('aria-selected')).toBe('true');
   });
 
   it('disables moving the first category up and the last one down', async () => {
@@ -204,7 +206,7 @@ describe('custom category order', () => {
     const backend = createMemoryDataBackend();
     const preferences = createPreferenceService(backend.preferences);
     await preferences.saveCategoryOrder('bob', ['household']);
-    render(<GroceryList householdId={HID} uid="alice" service={createGroceryService(backend.groceries)} preferences={preferences} />);
+    render(<GroceryList householdId={HID} uid="alice" service={createGroceryService(backend.groceries)} preferences={preferences} shops={createShopService(backend.shops)} />);
     const sheet = await openSheet();
     expect(sheetRows(sheet)[0]).toContain('fruits');
   });

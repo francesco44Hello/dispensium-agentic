@@ -1,20 +1,31 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { MdTune } from 'react-icons/md';
+import { MdChecklist, MdStorefront, MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
+import { groupByShop } from '../../utils/groupByShop';
 import { useGroceries } from '../../hooks/useGroceries';
 import { useCategoryOrder } from '../../hooks/useCategoryOrder';
-import { groceryService as defaultService, preferenceService as defaultPreferences } from '../../services/dataClient';
+import { useListView } from '../../hooks/useListView';
+import { useShops } from '../../hooks/useShops';
+import {
+  groceryService as defaultService,
+  preferenceService as defaultPreferences,
+  shopService as defaultShops,
+} from '../../services/dataClient';
 import type { PreferenceService } from '../../services/preferenceService';
+import type { ShopErrorCode, ShopService } from '../../services/shopService';
 import type { GroceryErrorCode, GroceryService } from '../../services/groceryService';
 import { CategoryGroup } from './CategoryGroup';
 import { CategoryOrderList } from './CategoryOrderList';
 import { CustomizeSheet } from './CustomizeSheet';
 import { GroceryInput } from './GroceryInput';
+import { ShopSection } from './ShopSection';
+import { ShopsPanel } from './ShopsPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../../i18n/messages';
 import styles from './GroceryList.module.css';
+import segmented from './Segmented.module.css';
 
 const ERROR_KEYS: Record<GroceryErrorCode, MessageKey> = {
   'invalid-name': 'grocery.error.invalidName',
@@ -22,17 +33,35 @@ const ERROR_KEYS: Record<GroceryErrorCode, MessageKey> = {
   unknown: 'error.unknown',
 };
 
+const SHOP_ERROR_KEYS: Record<ShopErrorCode, MessageKey> = {
+  'invalid-name': 'shops.error.invalidName',
+  'invalid-category': 'error.unknown',
+  unknown: 'error.unknown',
+};
+
+type Tab = 'order' | 'shops';
+
 type GroceryListProps = {
   householdId: string;
   uid: string;
   service?: GroceryService;
   preferences?: PreferenceService;
+  shops?: ShopService;
 };
 
-export function GroceryList({ householdId, uid, service = defaultService, preferences = defaultPreferences }: GroceryListProps) {
+export function GroceryList({
+  householdId,
+  uid,
+  service = defaultService,
+  preferences = defaultPreferences,
+  shops: shopService = defaultShops,
+}: GroceryListProps) {
   const { items, error, addItem, setCompleted, clearCompleted } = useGroceries(householdId, uid, service);
   const categoryOrder = useCategoryOrder(uid, preferences);
+  const shops = useShops(householdId, shopService);
+  const listView = useListView(uid, preferences);
   const [customizing, setCustomizing] = useState(false);
+  const [tab, setTab] = useState<Tab>('order');
   const customizeRef = useRef<HTMLButtonElement>(null);
   const closeCustomize = useCallback(() => setCustomizing(false), []);
   const { t } = useLocale();
@@ -46,6 +75,10 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
   }
 
   const hasCompleted = items.some((item) => item.completed);
+  // The person's order once they saved one; otherwise today's first-appearance order.
+  const order = categoryOrder.saved?.length ? categoryOrder.order : [];
+  // The switch shows only once the household has a shop; without shops the list is always By category.
+  const byShop = shops.shops.length > 0 && listView.view === 'shop';
 
   return (
     <section className={styles.list}>
@@ -65,6 +98,19 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
 
       <GroceryInput onAdd={addItem} />
 
+      {shops.shops.length > 0 && (
+        <div className={segmented.segmented} role="group" aria-label={t('list.groupBy')}>
+          <button type="button" aria-pressed={!byShop} onClick={() => void listView.setView('category')}>
+            <MdChecklist aria-hidden="true" />
+            {t('list.byCategory')}
+          </button>
+          <button type="button" aria-pressed={byShop} onClick={() => void listView.setView('shop')}>
+            <MdStorefront aria-hidden="true" />
+            {t('list.byShop')}
+          </button>
+        </div>
+      )}
+
       {error && (
         <p role="alert" className={styles.error}>
           {t(ERROR_KEYS[error])}
@@ -73,9 +119,17 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
 
       {items.length === 0 && <p className={styles.status}>{t('grocery.empty')}</p>}
 
-      {items.length > 0 && (
+      {items.length > 0 && byShop && (
+        <div className={styles.shopSections}>
+          {groupByShop(items, shops.shops, shops.assignments, order).map((section) => (
+            <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} />
+          ))}
+        </div>
+      )}
+
+      {items.length > 0 && !byShop && (
         <div className={styles.groups}>
-          {groupByCategory(items, categoryOrder.saved?.length ? categoryOrder.order : []).map((group) => (
+          {groupByCategory(items, order).map((group) => (
             <CategoryGroup
               key={group.category}
               category={group.category}
@@ -96,23 +150,56 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
         <CustomizeSheet
           onClose={closeCustomize}
           opener={customizeRef}
+          hint={tab === 'order' ? t('customize.orderHint') : t('shops.hint')}
+          tabs={
+            <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
+              <button type="button" role="tab" aria-selected={tab === 'order'} onClick={() => setTab('order')}>
+                <MdTune aria-hidden="true" />
+                {t('customize.tabOrder')}
+              </button>
+              <button type="button" role="tab" aria-selected={tab === 'shops'} onClick={() => setTab('shops')}>
+                <MdStorefront aria-hidden="true" />
+                {t('customize.tabShops')}
+              </button>
+            </div>
+          }
           footer={
             <>
-              <button type="button" className={styles.reset} onClick={() => void categoryOrder.reset()}>
-                {t('customize.reset')}
-              </button>
+              {tab === 'order' ? (
+                <button type="button" className={styles.reset} onClick={() => void categoryOrder.reset()}>
+                  {t('customize.reset')}
+                </button>
+              ) : (
+                <span />
+              )}
               <button type="button" className={`${styles.complete} ${styles.done}`} onClick={closeCustomize}>
                 {t('customize.done')}
               </button>
             </>
           }
         >
-          {categoryOrder.failed && (
+          {tab === 'order' && categoryOrder.failed && (
             <p role="alert" className={styles.error}>
               {t('customize.saveError')}
             </p>
           )}
-          <CategoryOrderList order={categoryOrder.order} onChange={(order) => void categoryOrder.save(order)} />
+          {tab === 'shops' && shops.error && (
+            <p role="alert" className={styles.error}>
+              {t(SHOP_ERROR_KEYS[shops.error])}
+            </p>
+          )}
+          {tab === 'order' ? (
+            <CategoryOrderList order={categoryOrder.order} onChange={(next) => void categoryOrder.save(next)} />
+          ) : (
+            <ShopsPanel
+              shops={shops.shops}
+              assignments={shops.assignments}
+              onAdd={(name) => void shops.addShop(name)}
+              onRename={(id, name) => void shops.renameShop(id, name)}
+              onDelete={(id) => void shops.deleteShop(id)}
+              onAssign={(category, shopId) => void shops.assignCategory(category, shopId)}
+            />
+          )}
         </CustomizeSheet>
       )}
     </section>

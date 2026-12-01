@@ -3,6 +3,8 @@ import { GroceryError, type GroceryBackend } from '../groceryService';
 import { RecipeError, type RecipeBackend } from '../recipeService';
 import type { MenuBackend } from '../menuService';
 import type { PreferenceBackend } from '../preferenceService';
+import type { ShopBackend } from '../shopService';
+import type { ListView, Shop, ShopAssignments } from '../../types/shop';
 import type { DayMenu, MealEntry, MealType } from '../../types/menu';
 import type { Recipe } from '../../types/recipe';
 import type { DataBackend } from './dataBackend';
@@ -40,6 +42,9 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
   const photos = new Map<string, Blob>();
   const menus = new Map<string, Map<string, Partial<DayMenu>>>();
   const categoryOrders = new Map<string, string[]>();
+  const listViews = new Map<string, ListView>();
+  const shops = new Map<string, Map<string, Shop>>();
+  const shopAssignments = new Map<string, ShopAssignments>();
   const subscriptions = new Set<Subscription>();
 
   const notifyAll = () => subscriptions.forEach((sub) => sub.run());
@@ -316,6 +321,61 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
       categoryOrders.set(uid, [...order]);
       notifyAll();
     },
+
+    subscribeToListView(uid, listener) {
+      return subscribe(() => listViews.get(uid) ?? null, listener);
+    },
+
+    async saveListView(uid, view) {
+      listViews.set(uid, view);
+      notifyAll();
+    },
+  };
+
+  const shopsOf = (householdId: string) => {
+    const existing = shops.get(householdId);
+    if (existing) return existing;
+    const created = new Map<string, Shop>();
+    shops.set(householdId, created);
+    return created;
+  };
+
+  const shopBackend: ShopBackend = {
+    subscribeToShops(householdId, listener) {
+      return subscribe(() => [...shopsOf(householdId).values()], listener);
+    },
+
+    async addShop(householdId, name) {
+      const id = nextId('shop');
+      shopsOf(householdId).set(id, { id, name, createdAt: now() });
+      notifyAll();
+      return id;
+    },
+
+    async renameShop(householdId, id, name) {
+      const shop = shopsOf(householdId).get(id);
+      if (shop) shopsOf(householdId).set(id, { ...shop, name });
+      notifyAll();
+    },
+
+    async deleteShop(householdId, id) {
+      shopsOf(householdId).delete(id);
+      const current = shopAssignments.get(householdId) ?? {};
+      shopAssignments.set(householdId, Object.fromEntries(Object.entries(current).filter(([, shopId]) => shopId !== id)));
+      notifyAll();
+    },
+
+    subscribeToShopAssignments(householdId, listener) {
+      return subscribe(() => ({ ...(shopAssignments.get(householdId) ?? {}) }), listener);
+    },
+
+    async assignCategory(householdId, category, shopId) {
+      const next = { ...(shopAssignments.get(householdId) ?? {}) };
+      if (shopId === null) delete next[category];
+      else next[category] = shopId;
+      shopAssignments.set(householdId, next);
+      notifyAll();
+    },
   };
 
   return {
@@ -324,5 +384,6 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
     recipes: recipeBackend,
     menu: menuBackend,
     preferences: preferenceBackend,
+    shops: shopBackend,
   };
 }

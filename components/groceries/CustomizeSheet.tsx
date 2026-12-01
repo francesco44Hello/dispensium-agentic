@@ -9,6 +9,9 @@ type Props = {
   onClose: () => void;
   // The control that opened the sheet. Focus goes back to it on close.
   opener: RefObject<HTMLElement | null>;
+  // Tab bar under the title, and the one-line hint for the open tab.
+  tabs?: ReactNode;
+  hint: string;
   footer: ReactNode;
   children: ReactNode;
 };
@@ -18,8 +21,7 @@ const FOCUSABLE =
 
 // Bottom sheet over the list. Escape, the close button and the scrim all close it.
 // Focus starts on the close button, stays inside the sheet while it is open, and goes back to the opener on close.
-// The Shops tab arrives with #116; until then the sheet shows the Order panel only.
-export function CustomizeSheet({ onClose, opener, footer, children }: Props) {
+export function CustomizeSheet({ onClose, opener, tabs, hint, footer, children }: Props) {
   const { t } = useLocale();
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -71,9 +73,10 @@ export function CustomizeSheet({ onClose, opener, footer, children }: Props) {
             <MdClose aria-hidden="true" />
           </button>
         </div>
+        {tabs}
         <p className={styles.hint}>
           <MdPerson aria-hidden="true" />
-          {t('customize.orderHint')}
+          {hint}
         </p>
         {children}
         <div className={styles.footer}>{footer}</div>
