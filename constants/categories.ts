@@ -161,5 +161,3 @@ export const FALLBACK_CATEGORY = 'other';
 export const DEFAULT_CATEGORY_ORDER = [
   'fruits', 'vegetables', 'dairy', 'meat', 'fish', 'bakery', 'pantry', 'snacks', 'drinks', 'household', 'other',
 ] as const;
-
-export type CategoryKey = (typeof DEFAULT_CATEGORY_ORDER)[number];

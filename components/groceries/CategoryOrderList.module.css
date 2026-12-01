@@ -24,7 +24,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 40px;
+  /* 44px touch target, deliberately wider than the mockup's 40px. */
+  width: 44px;
   height: 52px;
   padding: 0;
   font-size: 1.5rem;
@@ -58,11 +59,12 @@
   display: flex;
 }
 
+/* Arrow buttons: 44px touch target, deliberately wider than the mockup's 40px. */
 .move button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
+  width: 44px;
   height: 44px;
   padding: 0;
   font-size: 1.6rem;
@@ -72,7 +74,8 @@
   cursor: pointer;
 }
 
-.move button:disabled {
+/* Ends of the list use aria-disabled, not disabled, so the focused arrow keeps focus. */
+.move button[aria-disabled='true'] {
   opacity: 0.25;
   cursor: default;
 }

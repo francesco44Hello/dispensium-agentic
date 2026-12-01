@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
 import { useGroceries } from '../../hooks/useGroceries';
@@ -33,6 +33,7 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
   const { items, error, addItem, setCompleted, clearCompleted } = useGroceries(householdId, uid, service);
   const categoryOrder = useCategoryOrder(uid, preferences);
   const [customizing, setCustomizing] = useState(false);
+  const customizeRef = useRef<HTMLButtonElement>(null);
   const closeCustomize = useCallback(() => setCustomizing(false), []);
   const { t } = useLocale();
 
@@ -51,6 +52,7 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
       <div className={styles.titleRow}>
         <h2 className={styles.title}>{t('grocery.title')}</h2>
         <button
+          ref={customizeRef}
           type="button"
           className={styles.customize}
           aria-label={t('customize.open')}
@@ -73,7 +75,7 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
 
       {items.length > 0 && (
         <div className={styles.groups}>
-          {groupByCategory(items, categoryOrder.saved ?? []).map((group) => (
+          {groupByCategory(items, categoryOrder.saved?.length ? categoryOrder.order : []).map((group) => (
             <CategoryGroup
               key={group.category}
               category={group.category}
@@ -93,6 +95,7 @@ export function GroceryList({ householdId, uid, service = defaultService, prefer
       {customizing && (
         <CustomizeSheet
           onClose={closeCustomize}
+          opener={customizeRef}
           footer={
             <>
               <button type="button" className={styles.reset} onClick={() => void categoryOrder.reset()}>

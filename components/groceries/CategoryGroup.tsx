@@ -2,24 +2,11 @@
 
 import { CATEGORY_KEYS, translateStored } from '../../i18n/messages';
 import { useLocale } from '../i18n/LocaleProvider';
-import { AppIcon, type AppIconName } from '../icons/AppIcon';
+import { AppIcon } from '../icons/AppIcon';
 import type { GroceryItem } from '../../types/grocery';
 import { GroceryItemRow } from './GroceryItemRow';
+import { CATEGORY_ICONS } from './categoryIcons';
 import styles from './CategoryGroup.module.css';
-
-// 'other' has no icon in the set, so its heading shows the name alone.
-export const CATEGORY_ICONS: Partial<Record<string, AppIconName>> = {
-  fruits: 'cat-fruits',
-  vegetables: 'cat-vegetables',
-  dairy: 'cat-dairy',
-  meat: 'cat-meat',
-  fish: 'cat-fish',
-  bakery: 'cat-bakery',
-  pantry: 'cat-pantry-shelf',
-  snacks: 'cat-snacks',
-  drinks: 'cat-drinks',
-  household: 'cat-household',
-};
 
 type CategoryGroupProps = {
   category: string;

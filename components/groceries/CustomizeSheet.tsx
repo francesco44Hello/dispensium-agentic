@@ -1,27 +1,58 @@
 'use client';
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { MdClose, MdPerson } from 'react-icons/md';
 import { useLocale } from '../i18n/LocaleProvider';
 import styles from './CustomizeSheet.module.css';
 
 type Props = {
   onClose: () => void;
+  // The control that opened the sheet. Focus goes back to it on close.
+  opener: RefObject<HTMLElement | null>;
   footer: ReactNode;
   children: ReactNode;
 };
 
+const FOCUSABLE =
+  'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
 // Bottom sheet over the list. Escape, the close button and the scrim all close it.
+// Focus starts on the close button, stays inside the sheet while it is open, and goes back to the opener on close.
 // The Shops tab arrives with #116; until then the sheet shows the Order panel only.
-export function CustomizeSheet({ onClose, footer, children }: Props) {
+export function CustomizeSheet({ onClose, opener, footer, children }: Props) {
   const { t } = useLocale();
   const titleId = useId();
+  const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  // Mount only: move focus into the sheet, and hand it back to the opener when the sheet unmounts.
   useEffect(() => {
+    const trigger = opener.current;
     closeRef.current?.focus();
+    return () => trigger?.focus();
+  }, [opener]);
+
+  useEffect(() => {
+    // Tab moves through the sheet's controls and wraps at both ends, so focus never reaches the page behind it.
+    const trapTab = (event: KeyboardEvent) => {
+      const sheet = sheetRef.current;
+      const controls = sheet?.querySelectorAll<HTMLElement>(FOCUSABLE);
+      const first = controls?.[0];
+      const last = controls?.[controls.length - 1];
+      if (!sheet || !first || !last) return;
+      const active = document.activeElement;
+      const outside = !(active instanceof Node && sheet.contains(active));
+      if (event.shiftKey && (active === first || outside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || outside)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
+      if (event.key === 'Tab') trapTab(event);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -30,7 +61,7 @@ export function CustomizeSheet({ onClose, footer, children }: Props) {
   return (
     <>
       <div className={styles.scrim} onClick={onClose} aria-hidden="true" />
-      <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={sheetRef} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className={styles.grabber} aria-hidden="true" />
         <div className={styles.header}>
           <h2 className={styles.title} id={titleId}>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { GroceryList } from '../components/groceries/GroceryList';
 import { createGroceryService } from '../services/groceryService';
 import { createPreferenceService } from '../services/preferenceService';
@@ -56,6 +56,12 @@ describe('custom category order', () => {
     expect(groupHeadings()).toEqual(['bakery', 'fruits', 'dairy']);
   });
 
+  it('puts a partly saved order first and the unsaved categories after, in default order', async () => {
+    await setup(['milk', 'apple', 'bread'], ['bakery']);
+    await screen.findByRole('checkbox', { name: 'bread' });
+    expect(groupHeadings()).toEqual(['bakery', 'fruits', 'dairy']);
+  });
+
   it('still shows an item whose category is not in the saved order', async () => {
     await setup(['milk', 'zzz unknown thing'], ['fruits']);
     expect(await screen.findByRole('checkbox', { name: 'zzz unknown thing' })).toBeTruthy();
@@ -77,8 +83,22 @@ describe('custom category order', () => {
   it('disables moving the first category up and the last one down', async () => {
     await setup();
     const sheet = await openSheet();
-    expect((within(sheet).getByRole('button', { name: 'Move fruits up' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((within(sheet).getByRole('button', { name: 'Move other down' }) as HTMLButtonElement).disabled).toBe(true);
+    const up = within(sheet).getByRole('button', { name: 'Move fruits up' });
+    const down = within(sheet).getByRole('button', { name: 'Move other down' });
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(down.getAttribute('aria-disabled')).toBe('true');
+    // Not a real disabled button: a disabled one drops focus when the user presses it.
+    expect((up as HTMLButtonElement).disabled).toBe(false);
+    expect((down as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('does nothing when the first category is moved up', async () => {
+    const { preferences } = await setup();
+    const sheet = await openSheet();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Move fruits up' }));
+
+    expect(sheetRows(sheet)[0]).toContain('fruits');
+    expect(savedOrderOf(preferences)).toEqual([]);
   });
 
   it('moves a category with the arrows and saves it as it happens', async () => {
@@ -109,6 +129,26 @@ describe('custom category order', () => {
     await waitFor(() => expect(savedOrderOf(preferences).slice(0, 3)).toEqual(['vegetables', 'dairy', 'fruits']));
   });
 
+  it('drops at the latest pointer position even when the drag ends before React re-renders', async () => {
+    const { preferences } = await setup();
+    const sheet = await openSheet();
+    within(sheet)
+      .getAllByRole('listitem')
+      .forEach((row, index) => {
+        row.getBoundingClientRect = () => ({ top: index * 50, height: 50, bottom: index * 50 + 50 }) as DOMRect;
+      });
+    const handle = within(sheet).getByRole('button', { name: 'Drag fruits' });
+
+    // One batch: no render happens between the three events, so the handlers must read the latest drag, not a stale one.
+    act(() => {
+      fireEvent.pointerDown(handle, { clientY: 25, pointerId: 1 });
+      fireEvent.pointerMove(handle, { clientY: 130, pointerId: 1 });
+      fireEvent.pointerUp(handle, { clientY: 130, pointerId: 1 });
+    });
+
+    await waitFor(() => expect(savedOrderOf(preferences).slice(0, 3)).toEqual(['vegetables', 'dairy', 'fruits']));
+  });
+
   it('resets to the default order', async () => {
     const { preferences } = await setup(['milk', 'apple'], ['household', 'dairy']);
     const sheet = await openSheet();
@@ -133,6 +173,31 @@ describe('custom category order', () => {
     await openSheet();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('returns focus to the Customize button when the sheet closes', async () => {
+    await setup();
+    const sheet = await openSheet();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Customize list' }));
+  });
+
+  it('keeps Tab inside the sheet: Tab from the last control (Done) goes to the first (Close)', async () => {
+    await setup();
+    const sheet = await openSheet();
+    const done = within(sheet).getByRole('button', { name: 'Done' });
+    done.focus();
+    fireEvent.keyDown(done, { key: 'Tab' });
+    expect(document.activeElement).toBe(within(sheet).getByRole('button', { name: 'Close' }));
+  });
+
+  it('keeps Shift+Tab inside the sheet: Shift+Tab from the first control (Close) goes to the last (Done)', async () => {
+    await setup();
+    const sheet = await openSheet();
+    const close = within(sheet).getByRole('button', { name: 'Close' });
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(within(sheet).getByRole('button', { name: 'Done' }));
   });
 
   it('keeps each person’s order separate', async () => {

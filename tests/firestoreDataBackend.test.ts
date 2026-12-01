@@ -309,6 +309,19 @@ describe('category order (Firestore)', () => {
     expect(listener).toHaveBeenCalledWith(['dairy', 'fish']);
   });
 
+  it('reports an empty order when the user cannot read their preferences', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, _next: unknown, error: (err: unknown) => void) => {
+      error(new Error('permission-denied'));
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+
+    createFirestoreDataBackend().preferences.subscribeToCategoryOrder('alice', listener);
+
+    expect(listener).toHaveBeenCalledWith([]);
+  });
+
   it('reports an empty order when none is saved', async () => {
     const { onSnapshot } = await import('firebase/firestore');
     vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, next: (snap: Snap) => void) => {

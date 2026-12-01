@@ -6,7 +6,7 @@ import { CATEGORY_KEYS, translateStored } from '../../i18n/messages';
 import { useLocale } from '../i18n/LocaleProvider';
 import { AppIcon } from '../icons/AppIcon';
 import { dropIndex, moveCategory } from '../../utils/categoryOrder';
-import { CATEGORY_ICONS } from './CategoryGroup';
+import { CATEGORY_ICONS } from './categoryIcons';
 import styles from './CategoryOrderList.module.css';
 
 type Props = {
@@ -21,7 +21,15 @@ type Drag = { from: number; to: number };
 export function CategoryOrderList({ order, onChange }: Props) {
   const { t } = useLocale();
   const listRef = useRef<HTMLUListElement>(null);
+  // The ref is what the pointer handlers read, so they always see the latest drag, even before React re-renders.
+  // The state only drives the rendering.
+  const dragRef = useRef<Drag | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+
+  const updateDrag = (next: Drag | null) => {
+    dragRef.current = next;
+    setDrag(next);
+  };
 
   const rowMiddles = () =>
     [...(listRef.current?.children ?? [])].map((row) => {
@@ -31,22 +39,25 @@ export function CategoryOrderList({ order, onChange }: Props) {
 
   const startDrag = (index: number) => (event: PointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    setDrag({ from: index, to: index });
+    updateDrag({ from: index, to: index });
   };
 
   const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!drag) return;
-    // Rows are measured as shown, where the dragged row already sits at drag.to.
-    const to = dropIndex(event.clientY, rowMiddles(), drag.to);
-    if (to !== drag.to) setDrag({ ...drag, to });
+    const current = dragRef.current;
+    if (!current) return;
+    // Rows are measured as shown, where the dragged row already sits at current.to.
+    const to = dropIndex(event.clientY, rowMiddles(), current.to);
+    if (to !== current.to) updateDrag({ ...current, to });
   };
 
   const endDrag = () => {
-    if (drag && drag.to !== drag.from) onChange(moveCategory(order, drag.from, drag.to));
-    setDrag(null);
+    const current = dragRef.current;
+    if (current && current.to !== current.from) onChange(moveCategory(order, current.from, current.to));
+    updateDrag(null);
   };
 
   const shown = drag ? moveCategory(order, drag.from, drag.to) : order;
+  const last = shown.length - 1;
 
   return (
     <ul ref={listRef} className={styles.list}>
@@ -64,7 +75,7 @@ export function CategoryOrderList({ order, onChange }: Props) {
               onPointerDown={startDrag(from)}
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
-              onPointerCancel={() => setDrag(null)}
+              onPointerCancel={() => updateDrag(null)}
             >
               <MdDragIndicator aria-hidden="true" />
             </button>
@@ -76,19 +87,24 @@ export function CategoryOrderList({ order, onChange }: Props) {
             <span className={styles.name}>{label}</span>
             <span className={styles.position}>{index + 1}</span>
             <span className={styles.move}>
+              {/* aria-disabled, not disabled: a disabled button drops focus, so the click is ignored instead. */}
               <button
                 type="button"
                 aria-label={t('customize.moveUp', { category: label })}
-                disabled={index === 0}
-                onClick={() => onChange(moveCategory(order, index, index - 1))}
+                aria-disabled={index === 0}
+                onClick={() => {
+                  if (index > 0) onChange(moveCategory(order, index, index - 1));
+                }}
               >
                 <MdKeyboardArrowUp aria-hidden="true" />
               </button>
               <button
                 type="button"
                 aria-label={t('customize.moveDown', { category: label })}
-                disabled={index === shown.length - 1}
-                onClick={() => onChange(moveCategory(order, index, index + 1))}
+                aria-disabled={index === last}
+                onClick={() => {
+                  if (index < last) onChange(moveCategory(order, index, index + 1));
+                }}
               >
                 <MdKeyboardArrowDown aria-hidden="true" />
               </button>

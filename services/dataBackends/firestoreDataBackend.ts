@@ -392,10 +392,15 @@ export function createFirestoreDataBackend(): DataBackend {
 
   const preferenceBackend: PreferenceBackend = {
     subscribeToCategoryOrder(uid, listener): Unsubscribe {
-      return onSnapshot(doc(db(), 'users', uid), (snap) => {
-        const order: unknown = snap.data()?.categoryOrder;
-        listener(Array.isArray(order) ? order.filter((key): key is string => typeof key === 'string') : []);
-      });
+      return onSnapshot(
+        doc(db(), 'users', uid),
+        (snap) => {
+          const order: unknown = snap.data()?.categoryOrder;
+          listener(Array.isArray(order) ? order.filter((key): key is string => typeof key === 'string') : []);
+        },
+        // Not allowed to read the preferences (or the rules refused it): fall back to the default order.
+        () => listener([]),
+      );
     },
 
     async saveCategoryOrder(uid, order) {
