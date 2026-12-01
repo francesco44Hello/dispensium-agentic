@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { groupByShop } from '../utils/groupByShop';
-import { cleanShopAssignments } from '../utils/shopAssignments';
+import { cleanShopAssignments, shopIdFor, sortShops } from '../utils/shopAssignments';
 import type { GroceryItem } from '../types/grocery';
 import type { Shop } from '../types/shop';
 
@@ -68,9 +68,32 @@ describe('cleanShopAssignments', () => {
     expect(cleanShopAssignments({ dairy: 'conad', fruits: 'casa' })).toEqual({ dairy: 'conad', fruits: 'casa' });
   });
 
+  it('drops shop ids longer than 128 characters', () => {
+    expect(cleanShopAssignments({ dairy: 'x'.repeat(129), fruits: 'x'.repeat(128) })).toEqual({ fruits: 'x'.repeat(128) });
+  });
+
   it('drops unknown categories, non-string or empty ids, and non-objects', () => {
     expect(cleanShopAssignments({ dairy: 'conad', toys: 'x', fish: 3, meat: '' })).toEqual({ dairy: 'conad' });
     expect(cleanShopAssignments(null)).toEqual({});
     expect(cleanShopAssignments(['dairy'])).toEqual({});
+  });
+});
+
+describe('shopIdFor', () => {
+  it('returns the shop a category is assigned to', () => {
+    expect(shopIdFor('dairy', { dairy: 'conad' }, new Set(['conad']))).toBe('conad');
+  });
+
+  it('returns null for a category with no assignment, or whose shop no longer exists', () => {
+    expect(shopIdFor('dairy', {}, new Set(['conad']))).toBeNull();
+    expect(shopIdFor('dairy', { dairy: 'gone' }, new Set(['conad']))).toBeNull();
+  });
+});
+
+describe('sortShops', () => {
+  it('orders shops by creation time without changing the input', () => {
+    const shops = [casa, conad];
+    expect(sortShops(shops).map((s) => s.id)).toEqual(['conad', 'casa']);
+    expect(shops.map((s) => s.id)).toEqual(['casa', 'conad']);
   });
 });

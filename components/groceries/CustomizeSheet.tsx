@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
-import { MdClose, MdPerson } from 'react-icons/md';
+import { MdClose, MdGroups, MdPerson } from 'react-icons/md';
 import { useLocale } from '../i18n/LocaleProvider';
 import styles from './CustomizeSheet.module.css';
 
@@ -9,9 +9,10 @@ type Props = {
   onClose: () => void;
   // The control that opened the sheet. Focus goes back to it on close.
   opener: RefObject<HTMLElement | null>;
-  // Tab bar under the title, and the one-line hint for the open tab.
+  // Tab bar under the title, and the one-line hint for the open tab with its icon.
   tabs?: ReactNode;
   hint: string;
+  hintIcon: 'person' | 'group';
   footer: ReactNode;
   children: ReactNode;
 };
@@ -21,8 +22,9 @@ const FOCUSABLE =
 
 // Bottom sheet over the list. Escape, the close button and the scrim all close it.
 // Focus starts on the close button, stays inside the sheet while it is open, and goes back to the opener on close.
-export function CustomizeSheet({ onClose, opener, tabs, hint, footer, children }: Props) {
+export function CustomizeSheet({ onClose, opener, tabs, hint, hintIcon, footer, children }: Props) {
   const { t } = useLocale();
+  const HintIcon = hintIcon === 'group' ? MdGroups : MdPerson;
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -75,7 +77,7 @@ export function CustomizeSheet({ onClose, opener, tabs, hint, footer, children }
         </div>
         {tabs}
         <p className={styles.hint}>
-          <MdPerson aria-hidden="true" />
+          <HintIcon aria-hidden="true" />
           {hint}
         </p>
         {children}

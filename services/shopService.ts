@@ -1,5 +1,5 @@
 import { sanitizeInput } from '../utils/sanitizeInput';
-import { cleanShopAssignments } from '../utils/shopAssignments';
+import { cleanShopAssignments, sortShops } from '../utils/shopAssignments';
 import { DEFAULT_CATEGORY_ORDER } from '../constants/categories';
 import type { Shop, ShopAssignments } from '../types/shop';
 import type { Unsubscribe } from '../types/subscription';
@@ -41,9 +41,7 @@ function cleanShopName(raw: string): string {
 export function createShopService(backend: ShopBackend) {
   return {
     subscribeToShops(householdId: string, listener: (shops: Shop[]) => void): Unsubscribe {
-      return backend.subscribeToShops(householdId, (shops) =>
-        listener([...shops].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())),
-      );
+      return backend.subscribeToShops(householdId, (shops) => listener(sortShops(shops)));
     },
 
     async addShop(householdId: string, rawName: string): Promise<string> {

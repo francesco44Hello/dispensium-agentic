@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { MdChecklist, MdStorefront, MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
 import { groupByShop } from '../../utils/groupByShop';
@@ -63,6 +63,9 @@ export function GroceryList({
   const [customizing, setCustomizing] = useState(false);
   const [tab, setTab] = useState<Tab>('order');
   const customizeRef = useRef<HTMLButtonElement>(null);
+  const tabsId = useId();
+  const orderTabRef = useRef<HTMLButtonElement>(null);
+  const shopsTabRef = useRef<HTMLButtonElement>(null);
   const closeCustomize = useCallback(() => setCustomizing(false), []);
   const { t } = useLocale();
 
@@ -79,6 +82,17 @@ export function GroceryList({
   const order = categoryOrder.saved?.length ? categoryOrder.order : [];
   // The switch shows only once the household has a shop; without shops the list is always By category.
   const byShop = shops.shops.length > 0 && listView.view === 'shop';
+  const tabId = (name: Tab) => `${tabsId}-${name}`;
+  const panelId = `${tabsId}-panel`;
+
+  // Two tabs: either arrow key switches to the other one and moves focus onto it.
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const next: Tab = tab === 'order' ? 'shops' : 'order';
+    setTab(next);
+    (next === 'order' ? orderTabRef : shopsTabRef).current?.focus();
+  };
 
   return (
     <section className={styles.list}>
@@ -109,6 +123,12 @@ export function GroceryList({
             {t('list.byShop')}
           </button>
         </div>
+      )}
+
+      {listView.failed && (
+        <p role="alert" className={styles.error}>
+          {t('list.viewSaveError')}
+        </p>
       )}
 
       {error && (
@@ -151,13 +171,32 @@ export function GroceryList({
           onClose={closeCustomize}
           opener={customizeRef}
           hint={tab === 'order' ? t('customize.orderHint') : t('shops.hint')}
+          hintIcon={tab === 'order' ? 'person' : 'group'}
           tabs={
             <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
-              <button type="button" role="tab" aria-selected={tab === 'order'} onClick={() => setTab('order')}>
+              <button
+                ref={orderTabRef}
+                id={tabId('order')}
+                type="button"
+                role="tab"
+                aria-selected={tab === 'order'}
+                aria-controls={panelId}
+                onKeyDown={onTabKey}
+                onClick={() => setTab('order')}
+              >
                 <MdTune aria-hidden="true" />
                 {t('customize.tabOrder')}
               </button>
-              <button type="button" role="tab" aria-selected={tab === 'shops'} onClick={() => setTab('shops')}>
+              <button
+                ref={shopsTabRef}
+                id={tabId('shops')}
+                type="button"
+                role="tab"
+                aria-selected={tab === 'shops'}
+                aria-controls={panelId}
+                onKeyDown={onTabKey}
+                onClick={() => setTab('shops')}
+              >
                 <MdStorefront aria-hidden="true" />
                 {t('customize.tabShops')}
               </button>
@@ -178,28 +217,30 @@ export function GroceryList({
             </>
           }
         >
-          {tab === 'order' && categoryOrder.failed && (
-            <p role="alert" className={styles.error}>
-              {t('customize.saveError')}
-            </p>
-          )}
-          {tab === 'shops' && shops.error && (
-            <p role="alert" className={styles.error}>
-              {t(SHOP_ERROR_KEYS[shops.error])}
-            </p>
-          )}
-          {tab === 'order' ? (
-            <CategoryOrderList order={categoryOrder.order} onChange={(next) => void categoryOrder.save(next)} />
-          ) : (
-            <ShopsPanel
-              shops={shops.shops}
-              assignments={shops.assignments}
-              onAdd={(name) => void shops.addShop(name)}
-              onRename={(id, name) => void shops.renameShop(id, name)}
-              onDelete={(id) => void shops.deleteShop(id)}
-              onAssign={(category, shopId) => void shops.assignCategory(category, shopId)}
-            />
-          )}
+          <div id={panelId} role="tabpanel" aria-labelledby={tabId(tab)}>
+            {tab === 'order' && categoryOrder.failed && (
+              <p role="alert" className={styles.error}>
+                {t('customize.saveError')}
+              </p>
+            )}
+            {tab === 'shops' && shops.error && (
+              <p role="alert" className={styles.error}>
+                {t(SHOP_ERROR_KEYS[shops.error])}
+              </p>
+            )}
+            {tab === 'order' ? (
+              <CategoryOrderList order={categoryOrder.order} onChange={(next) => void categoryOrder.save(next)} />
+            ) : (
+              <ShopsPanel
+                shops={shops.shops}
+                assignments={shops.assignments}
+                onAdd={(name) => void shops.addShop(name)}
+                onRename={(id, name) => void shops.renameShop(id, name)}
+                onDelete={(id) => void shops.deleteShop(id)}
+                onAssign={(category, shopId) => void shops.assignCategory(category, shopId)}
+              />
+            )}
+          </div>
         </CustomizeSheet>
       )}
     </section>

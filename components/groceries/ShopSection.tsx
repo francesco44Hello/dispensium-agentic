@@ -1,6 +1,6 @@
 'use client';
 
-import { MdStorefront } from 'react-icons/md';
+import { MdChecklist, MdStorefront } from 'react-icons/md';
 import { useLocale } from '../i18n/LocaleProvider';
 import { CategoryGroup } from './CategoryGroup';
 import type { ShopSection as Section } from '../../utils/groupByShop';
@@ -19,7 +19,7 @@ export function ShopSection({ section, onToggle }: Props) {
   return (
     <section className={styles.section}>
       <h2 className={section.shop ? styles.banner : `${styles.banner} ${styles.anyShop}`}>
-        <MdStorefront aria-hidden="true" />
+        {section.shop ? <MdStorefront aria-hidden="true" /> : <MdChecklist aria-hidden="true" />}
         {name}
         <span className={styles.count}>{count}</span>
       </h2>

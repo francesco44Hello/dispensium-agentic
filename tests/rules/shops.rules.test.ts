@@ -79,6 +79,8 @@ describe('shops', () => {
     await assertFails(setDoc(doc(db, 'households', HID, 'shops', 'b'), shop('<b>Conad</b>')));
     await assertFails(setDoc(doc(db, 'households', HID, 'shops', 'b'), { name: 7, createdAt: new Date() }));
     await assertFails(updateDoc(doc(db, 'households', HID, 'shops', 'conad'), { name: '{x}' }));
+    await assertFails(updateDoc(doc(db, 'households', HID, 'shops', 'conad'), { name: 'a'.repeat(41) }));
+    await assertSucceeds(updateDoc(doc(db, 'households', HID, 'shops', 'conad'), { name: 'a'.repeat(40) }));
   });
 
   it('rejects extra fields, a missing creation time and changing it later', async () => {

@@ -1,4 +1,5 @@
 import { groupByCategory, type CategoryGroup } from './groupByCategory';
+import { shopIdFor, sortShops } from './shopAssignments';
 import type { GroceryItem } from '../types/grocery';
 import type { Shop, ShopAssignments } from '../types/shop';
 
@@ -18,15 +19,10 @@ export function groupByShop(
   order: readonly string[],
 ): ShopSection[] {
   const known = new Set(shops.map((shop) => shop.id));
-  const shopOf = (category: string) => {
-    const id = assignments[category];
-    return id !== undefined && known.has(id) ? id : null;
-  };
-  const sorted = [...shops].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
-  const sections: (Shop | null)[] = [...sorted, null];
+  const sections: (Shop | null)[] = [...sortShops(shops), null];
   return sections
     .map((shop) => {
-      const shopItems = items.filter((item) => shopOf(item.category) === (shop?.id ?? null));
+      const shopItems = items.filter((item) => shopIdFor(item.category, assignments, known) === (shop?.id ?? null));
       return { shop, count: shopItems.length, groups: groupByCategory(shopItems, order) };
     })
     .filter((section) => section.count > 0);

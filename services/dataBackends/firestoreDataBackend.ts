@@ -31,6 +31,7 @@ import type { NewRecipe, RecipeBackend, RecipeChanges } from '../recipeService';
 import { defaultCategoryMap } from '../../constants/categories';
 import { isCategoryMap, isPartialDayMenu } from '../../utils/dataGuards';
 import { hasCode } from '../../utils/hasCode';
+import { isRecord } from '../../utils/isRecord';
 import type { CategoryMap } from '../../types/category';
 import type { GroceryItem } from '../../types/grocery';
 import type { Recipe } from '../../types/recipe';
@@ -452,7 +453,7 @@ export function createFirestoreDataBackend(): DataBackend {
     // One batch: the shop goes, and its categories go back to Any shop. Items are not touched.
     async deleteShop(householdId, id) {
       const current: unknown = (await getDoc(assignmentsRef(householdId))).data()?.map;
-      const cleared = Object.entries(typeof current === 'object' && current !== null ? current : {})
+      const cleared = Object.entries(isRecord(current) ? current : {})
         .filter(([, shopId]) => shopId === id)
         .map(([category]) => [category, deleteField()]);
       const batch = writeBatch(db());
