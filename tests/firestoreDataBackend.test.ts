@@ -288,3 +288,37 @@ describe('subscribeToRemovedMembers (Firestore)', () => {
     expect(listener).toHaveBeenCalledWith([]);
   });
 });
+
+describe('category order (Firestore)', () => {
+  it('saves the order on the user document, merged with its other fields', async () => {
+    await createFirestoreDataBackend().preferences.saveCategoryOrder('alice', ['dairy', 'fruits']);
+    expect(fx.setDoc).toHaveBeenCalledWith({ path: 'users/alice' }, { categoryOrder: ['dairy', 'fruits'] }, { merge: true });
+  });
+
+  it('reads the order from the user document, keeping only strings', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((ref: { path: string }, next: (snap: Snap) => void) => {
+      expect(ref.path).toBe('users/alice');
+      next(snapWith({ activeHouseholdId: 'hh-1', categoryOrder: ['dairy', 3, 'fish'] }));
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+
+    createFirestoreDataBackend().preferences.subscribeToCategoryOrder('alice', listener);
+
+    expect(listener).toHaveBeenCalledWith(['dairy', 'fish']);
+  });
+
+  it('reports an empty order when none is saved', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, next: (snap: Snap) => void) => {
+      next(snapWith(undefined));
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+
+    createFirestoreDataBackend().preferences.subscribeToCategoryOrder('alice', listener);
+
+    expect(listener).toHaveBeenCalledWith([]);
+  });
+});

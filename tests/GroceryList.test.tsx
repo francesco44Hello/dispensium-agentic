@@ -4,6 +4,9 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import { GroceryList } from '../components/groceries/GroceryList';
 import { createGroceryService } from '../services/groceryService';
 import { createMemoryDataBackend } from '../services/dataBackends/memoryDataBackend';
+import { createPreferenceService } from '../services/preferenceService';
+
+const memoryPreferences = () => createPreferenceService(createMemoryDataBackend().preferences);
 
 const HID = 'hh-1';
 
@@ -12,7 +15,7 @@ afterEach(() => {
 });
 
 function renderList(service = createGroceryService(createMemoryDataBackend().groceries)) {
-  render(<GroceryList householdId={HID} uid="alice" service={service} />);
+  render(<GroceryList householdId={HID} uid="alice" service={service} preferences={memoryPreferences()} />);
   return service;
 }
 
@@ -82,8 +85,8 @@ describe('GroceryList', () => {
     const service = createGroceryService(createMemoryDataBackend().groceries);
     render(
       <>
-        <GroceryList householdId={HID} uid="alice" service={service} />
-        <GroceryList householdId={HID} uid="bob" service={service} />
+        <GroceryList householdId={HID} uid="alice" service={service} preferences={memoryPreferences()} />
+        <GroceryList householdId={HID} uid="bob" service={service} preferences={memoryPreferences()} />
       </>,
     );
     const [first] = screen.getAllByPlaceholderText(/add a grocery item/i);

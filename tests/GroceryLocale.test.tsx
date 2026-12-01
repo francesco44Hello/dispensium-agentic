@@ -5,6 +5,7 @@ import { GroceryList } from '../components/groceries/GroceryList';
 import { LocaleProvider } from '../components/i18n/LocaleProvider';
 import { createGroceryService } from '../services/groceryService';
 import { createMemoryDataBackend } from '../services/dataBackends/memoryDataBackend';
+import { createPreferenceService } from '../services/preferenceService';
 
 afterEach(() => {
   cleanup();
@@ -20,7 +21,12 @@ describe('GroceryList in Italian', () => {
     const service = createGroceryService(createMemoryDataBackend().groceries);
     render(
       <LocaleProvider>
-        <GroceryList householdId="hh-1" uid="alice" service={service} />
+        <GroceryList
+          householdId="hh-1"
+          uid="alice"
+          service={service}
+          preferences={createPreferenceService(createMemoryDataBackend().preferences)}
+        />
       </LocaleProvider>,
     );
     expect(await screen.findByRole('heading', { name: 'Cosa manca?' })).toBeTruthy();
@@ -31,5 +37,23 @@ describe('GroceryList in Italian', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
     expect(await screen.findByRole('heading', { name: /latticini/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Spesa completata' })).toBeTruthy();
+  });
+
+  it('shows the Customize sheet in Italian', async () => {
+    const backend = createMemoryDataBackend();
+    render(
+      <LocaleProvider>
+        <GroceryList
+          householdId="hh-1"
+          uid="alice"
+          service={createGroceryService(backend.groceries)}
+          preferences={createPreferenceService(backend.preferences)}
+        />
+      </LocaleProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Personalizza la lista' }));
+    expect(screen.getByRole('dialog', { name: 'Personalizza la lista' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sposta latticini su' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ripristina ordine predefinito' })).toBeTruthy();
   });
 });

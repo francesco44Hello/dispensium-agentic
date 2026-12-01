@@ -2,6 +2,7 @@ import { HouseholdError, type HouseholdBackend } from '../householdService';
 import { GroceryError, type GroceryBackend } from '../groceryService';
 import { RecipeError, type RecipeBackend } from '../recipeService';
 import type { MenuBackend } from '../menuService';
+import type { PreferenceBackend } from '../preferenceService';
 import type { DayMenu, MealEntry, MealType } from '../../types/menu';
 import type { Recipe } from '../../types/recipe';
 import type { DataBackend } from './dataBackend';
@@ -38,6 +39,7 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
   const recipes = new Map<string, Map<string, Recipe>>();
   const photos = new Map<string, Blob>();
   const menus = new Map<string, Map<string, Partial<DayMenu>>>();
+  const categoryOrders = new Map<string, string[]>();
   const subscriptions = new Set<Subscription>();
 
   const notifyAll = () => subscriptions.forEach((sub) => sub.run());
@@ -305,5 +307,22 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
     },
   };
 
-  return { households: householdBackend, groceries: groceryBackend, recipes: recipeBackend, menu: menuBackend };
+  const preferenceBackend: PreferenceBackend = {
+    subscribeToCategoryOrder(uid, listener) {
+      return subscribe(() => [...(categoryOrders.get(uid) ?? [])], listener);
+    },
+
+    async saveCategoryOrder(uid, order) {
+      categoryOrders.set(uid, [...order]);
+      notifyAll();
+    },
+  };
+
+  return {
+    households: householdBackend,
+    groceries: groceryBackend,
+    recipes: recipeBackend,
+    menu: menuBackend,
+    preferences: preferenceBackend,
+  };
 }

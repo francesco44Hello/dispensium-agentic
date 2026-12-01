@@ -25,4 +25,29 @@ describe('groupByCategory', () => {
   it('returns an empty array for no items', () => {
     expect(groupByCategory([])).toEqual([]);
   });
+
+  it('orders groups by a saved category order', () => {
+    const groups = groupByCategory(
+      [item('milk', 'dairy'), item('apple', 'fruits'), item('bread', 'bakery')],
+      ['bakery', 'fruits', 'dairy'],
+    );
+    expect(groups.map((g) => g.category)).toEqual(['bakery', 'fruits', 'dairy']);
+  });
+
+  it('puts categories missing from a partial order after the ordered ones, in first-appearance order', () => {
+    const groups = groupByCategory(
+      [item('milk', 'dairy'), item('x', 'custom'), item('apple', 'fruits'), item('bread', 'bakery')],
+      ['fruits'],
+    );
+    expect(groups.map((g) => g.category)).toEqual(['fruits', 'dairy', 'custom', 'bakery']);
+  });
+
+  it('ignores ordered categories that have no items', () => {
+    const groups = groupByCategory([item('milk', 'dairy')], ['fish', 'dairy']);
+    expect(groups.map((g) => g.category)).toEqual(['dairy']);
+  });
+
+  it('returns an empty array for no items with an order', () => {
+    expect(groupByCategory([], ['dairy'])).toEqual([]);
+  });
 });

@@ -8,7 +8,7 @@ import { GroceryItemRow } from './GroceryItemRow';
 import styles from './CategoryGroup.module.css';
 
 // 'other' has no icon in the set, so its heading shows the name alone.
-const CATEGORY_ICONS: Partial<Record<string, AppIconName>> = {
+export const CATEGORY_ICONS: Partial<Record<string, AppIconName>> = {
   fruits: 'cat-fruits',
   vegetables: 'cat-vegetables',
   dairy: 'cat-dairy',

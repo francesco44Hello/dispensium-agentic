@@ -34,12 +34,14 @@ import type { CategoryMap } from '../../types/category';
 import type { GroceryItem } from '../../types/grocery';
 import type { Recipe } from '../../types/recipe';
 import type { MenuBackend } from '../menuService';
+import type { PreferenceBackend } from '../preferenceService';
 import type { DayMenu, MealEntry, MealType } from '../../types/menu';
 import type { HouseholdMember, InviteCode } from '../../types/household';
 import type { Unsubscribe } from '../../types/subscription';
 import type { DataBackend } from './dataBackend';
 
-// Firestore layout: households/{hid}/{members,groceries,configuration}, users/{uid}, inviteCodes/{code}.
+// Firestore layout: households/{hid}/{members,groceries,configuration}, users/{uid} (activeHouseholdId, categoryOrder),
+// inviteCodes/{code}.
 // Lazily resolved so importing this module on the server is safe.
 const db = (): Firestore => getFirestore(getFirebaseApp());
 const BATCH_LIMIT = 500;
@@ -388,5 +390,24 @@ export function createFirestoreDataBackend(): DataBackend {
     },
   };
 
-  return { households: householdBackend, groceries: groceryBackend, recipes: recipeBackend, menu: menuBackend };
+  const preferenceBackend: PreferenceBackend = {
+    subscribeToCategoryOrder(uid, listener): Unsubscribe {
+      return onSnapshot(doc(db(), 'users', uid), (snap) => {
+        const order: unknown = snap.data()?.categoryOrder;
+        listener(Array.isArray(order) ? order.filter((key): key is string => typeof key === 'string') : []);
+      });
+    },
+
+    async saveCategoryOrder(uid, order) {
+      await setDoc(doc(db(), 'users', uid), { categoryOrder: order }, { merge: true });
+    },
+  };
+
+  return {
+    households: householdBackend,
+    groceries: groceryBackend,
+    recipes: recipeBackend,
+    menu: menuBackend,
+    preferences: preferenceBackend,
+  };
 }
