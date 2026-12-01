@@ -57,3 +57,17 @@ test('dragging a category by its handle moves it', async ({ page }) => {
   await expect(rows.nth(2)).toContainText('fruits');
   await expect(rows.nth(0)).toContainText('vegetables');
 });
+
+test('keyboard users keep focus on the arrow after moving a category', async ({ page }) => {
+  await signUp(page);
+  await openCustomize(page);
+  await sheet(page).getByRole('button', { name: 'Move dairy up' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(sheet(page).getByRole('listitem').nth(1)).toContainText('dairy');
+  await expect(sheet(page).getByRole('button', { name: 'Move dairy up' })).toBeFocused();
+
+  await sheet(page).getByRole('button', { name: 'Move dairy down' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(sheet(page).getByRole('listitem').nth(2)).toContainText('dairy');
+  await expect(sheet(page).getByRole('button', { name: 'Move dairy down' })).toBeFocused();
+});
