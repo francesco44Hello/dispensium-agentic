@@ -1,6 +1,6 @@
 # List personalization: design decisions
 
-Epic #113, spike #114. Mockups in this folder; start with `index.html` (all screens side by side). Status: **proposal, waiting for owner review.** Nothing here is built yet.
+Epic #113, spike #114. Mockups in this folder; start with `index.html` (all screens side by side). Status: **option A approved by the owner (2026-12-01).** Build from screens 01–04. Screen 05 (option B) is kept only as the rejected alternative.
 
 ## Screens
 | File | What it shows |
@@ -37,7 +37,7 @@ Epic #113, spike #114. Mockups in this folder; start with `index.html` (all scre
 `ViewToggle` (segmented switch), `CustomizeSheet` (bottom sheet + tabs), `CategoryOrderList` (order rows), `ShopCard` + `MoveMenu` (shops tab), `ShopSection` (by-shop banners). The existing grocery, input and category styles are reused unchanged.
 
 ## Open questions for the owner
-1. **Option A or B?** (Recommended: A.)
+1. ~~Option A or B?~~ **Decided: A.**
 2. **Should the By shop / By category choice be remembered?** Proposal: per person, on `users/{uid}`, like the order.
 3. **Assigning people to shops** ("mum goes to Conad"): a follow-up, or part of this?
 4. **Can any member edit shops,** or only the owner? Proposal: any member, like the list itself.
