@@ -16,6 +16,9 @@ Epic #113, spike #114. Mockups in this folder; start with `index.html` (all scre
 - One sheet with two tabs (Order, Shops) keeps it to one new entry point instead of two buttons.
 - Option B (Profile) keeps the list screen cleaner, but puts it three taps away. It also places shops, which the household shares, inside a personal page.
 
+## Principle: one shared list, personal views
+The list and the facts about it are shared by the household: the items, the shops, and which category is bought at which shop. How each person *looks* at the list is personal: the category order and whether to group by shop. Customizing never changes what someone else sees. Example: mum groups by shop (Conad, Casa del Detersivo); her son keeps **By category** with his own order, on the same list.
+
 ## Behaviour
 **Category order (personal)**
 - Each person has their own order. It follows them to every device. Stored on `users/{uid}` (`categoryOrder: string[]`), so it needs no rules change.
@@ -28,8 +31,9 @@ Epic #113, spike #114. Mockups in this folder; start with `index.html` (all scre
 - Each category belongs to at most one shop. Tapping a chip opens "Move <category> to", with the shops and **Any shop**.
 - Deleting a shop moves its categories back to Any shop. Items are never deleted.
 
-**By shop view**
-- The switch appears only once at least one shop exists.
+**By shop view (personal)**
+- The switch appears only once the household has at least one shop.
+- The choice is per person, remembered on `users/{uid}` (`listView: 'category' | 'shop'`). Default is **By category**, so nobody gets shop grouping until they pick it.
 - Each shop is a navy banner with its item count. Shops appear in the order they were created, and **Any shop** comes last. Shops with no items are hidden.
 - Inside a shop, categories follow *your* order. Two people can see the same shops with different category orders.
 
@@ -38,6 +42,9 @@ Epic #113, spike #114. Mockups in this folder; start with `index.html` (all scre
 
 ## Open questions for the owner
 1. ~~Option A or B?~~ **Decided: A.**
-2. **Should the By shop / By category choice be remembered?** Proposal: per person, on `users/{uid}`, like the order.
-3. **Assigning people to shops** ("mum goes to Conad"): a follow-up, or part of this?
-4. **Can any member edit shops,** or only the owner? Proposal: any member, like the list itself.
+2. ~~Is the By shop / By category choice remembered?~~ **Decided: yes, per person, default By category.**
+3. ~~Who can edit shops?~~ **Decided: any member, like the list itself.**
+4. ~~Shops per person or per household?~~ **Decided: per household; order and view per person.**
+
+## Later (not in #115/#116)
+- **"My shops" filter:** each person ticks the shops they go to; By shop then shows only those plus Any shop. A lighter take on "mum goes to Conad".
