@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>List personalization designs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/app/globals.css">
+  <style>
+    :root { --font-balsamiq: "Balsamiq Sans"; }
+    .page { max-width: 1400px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { margin: 0 0 8px; font-size: 2.2rem; font-weight: var(--font-weight-brand); }
+    .intro { max-width: 760px; margin: 0 0 32px; font-size: 1.1rem; line-height: 1.5; }
+    h2 { margin: 40px 0 16px; font-size: 1.5rem; font-weight: var(--font-weight-brand); }
+    .grid { display: flex; flex-wrap: wrap; gap: 28px; }
+    figure { display: flex; flex-direction: column; gap: 10px; width: 290px; margin: 0; }
+    .frame {
+      width: 290px; height: 629px; overflow: hidden;
+      border: 3px solid var(--primary-color); border-radius: 28px;
+      box-shadow: 0 12px 28px rgba(45, 60, 89, 0.3); background: var(--surface);
+    }
+    .frame iframe { width: 415px; height: 900px; border: 0; transform: scale(0.6988); transform-origin: 0 0; }
+    figcaption strong { display: block; font-size: 1.1rem; }
+    figcaption { font-size: 0.98rem; line-height: 1.4; }
+    figcaption a { color: var(--primary-color); }
+    .tag {
+      display: inline-block; margin-bottom: 4px; padding: 2px 10px; font-size: 0.85rem; font-weight: var(--font-weight-brand);
+      color: var(--secondary-color); background: var(--primary-color); border-radius: 12px;
+    }
+    .tag.alt { color: var(--primary-color); background: transparent; border: 2px dashed var(--primary-color); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Customize the shopping list</h1>
+    <p class="intro">
+      Two ideas from #113: everyone orders the categories the way they walk through the shop, and the household can split the list by shop
+      (Conad for groceries, Casa del Detersivo for cleaning). <strong>Option A</strong> keeps everything on the list screen, one tap away.
+      <strong>Option B</strong> puts the same settings in Profile. Each frame is a live mockup built from the app's real styles; open it for full size.
+    </p>
+
+    <h2>Option A: customize from the list (recommended)</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="01-list-by-category.html" title="List by category" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">1 · List</span><strong>The list, with two new controls</strong>
+          A <em>Customize</em> button next to the title, and a <em>By category | By shop</em> switch under the input. The switch only appears once the household has a shop. <a href="01-list-by-category.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="02-customize-order.html" title="Customize order" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">2 · Order</span><strong>Reorder categories</strong>
+          A bottom sheet with every category. Drag by the handle, or use the arrows (works with one thumb and with screen readers). Shown mid-drag: Bakery moving to 3rd. Personal to you. <a href="02-customize-order.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="03-customize-shops.html" title="Customize shops" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">3 · Shops</span><strong>Shops and their categories</strong>
+          Same sheet, Shops tab. Add a shop by name; each shop shows its categories as chips. Tap a chip to move it (shown: moving Dairy). Unassigned categories sit in <em>Any shop</em>. Shops are shared with the household; grouping by them is a personal choice. <a href="03-customize-shops.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="04-list-by-shop.html" title="List by shop" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">4 · By shop</span><strong>The list split by shop</strong>
+          Personal: only people who pick <em>By shop</em> see this. Each shop gets a navy banner with its item count; categories inside keep your order. <em>Any shop</em> comes last. Empty shops are hidden. <a href="04-list-by-shop.html">Open</a></figcaption>
+      </figure>
+    </div>
+
+    <h2>Option B: customize from Profile</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="05-option-b-profile.html" title="Profile settings option" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">5 · Alternative</span><strong>A "Shopping list" section in Profile</strong>
+          Each row opens the same order and shops editors as full pages. Tidier list screen, but three taps away from where you shop, and shops (shared) would live in a personal page. <a href="05-option-b-profile.html">Open</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</body>
+</html>

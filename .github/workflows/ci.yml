@@ -30,6 +30,8 @@ jobs:
         env:
           NEXT_PUBLIC_FIREBASE_API_KEY: ci-build-placeholder
       - run: npm run audit
+      # Full tree, dev tools included: fail only on critical so new dev-tool advisories cannot sit unnoticed (#124).
+      - run: npm run audit:critical
 
   rules:
     name: Firestore rules tests (emulator)

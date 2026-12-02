@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dispensium mockup: option B, profile settings</title>
+  <!-- Built from design/system/base.html. See decisions.md in this folder. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/app/globals.css">
+  <script src="/design/system/mockup.js" data-modules="
+    /components/AppShell.module.css
+    /components/layout/AppHeader.module.css
+    /components/layout/BottomNav.module.css
+    /components/profile/ProfileAvatar.module.css
+    /components/profile/ProfileScreen.module.css
+    /components/groceries/GroceryList.module.css
+    /components/groceries/GroceryInput.module.css
+    /components/groceries/CategoryGroup.module.css
+    /components/groceries/GroceryItemRow.module.css
+  "></script>
+  <style>
+    :root { --font-balsamiq: "Balsamiq Sans"; }
+    .ui-icon { width: 1em; height: 1em; fill: currentColor; }
+  </style>
+  <link rel="stylesheet" href="/design/features/list-personalization/list-personalization.css">
+</head>
+<body>
+  <div class="AppShell__shell">
+    <header class="AppHeader__header">
+      <button type="button" class="AppHeader__icon" aria-label="Open menu"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-menu"/></svg></button>
+      <div class="AppHeader__titleGroup"><div class="AppHeader__brandRow"><h1 class="AppHeader__title">Dispensium</h1></div></div>
+      <a href="#" class="AppHeader__profile" aria-label="Profile"><img class="ProfileAvatar__small" src="/public/avatars/peep-01.svg" alt=""></a>
+    </header>
+    <main class="AppShell__content">
+      <!-- ▼ Screen content -->
+      <div class="ProfileScreen__screen">
+        <a href="#" class="ProfileScreen__back">← Back to the list</a>
+        <header class="ProfileScreen__header">
+          <h1 class="ProfileScreen__title">Profile</h1>
+          <p class="ProfileScreen__subtitle">Your name, picture and preferences</p>
+        </header>
+        <section class="ProfileScreen__section ProfileScreen__wide">
+          <h2 class="ProfileScreen__heading">Shopping list</h2>
+          <a href="#" class="settingsRow"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-tune"/></svg><span class="text"><strong>Category order</strong><small>Fruits, Vegetables, Bakery, Dairy…</small></span><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-chevron-right"/></svg></a>
+          <a href="#" class="settingsRow"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-storefront"/></svg><span class="text"><strong>Shops</strong><small>Conad, Casa del Detersivo</small></span><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-chevron-right"/></svg></a>
+          <a href="#" class="settingsRow"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-checklist"/></svg><span class="text"><strong>Group the list</strong><small>By category</small></span><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-chevron-right"/></svg></a>
+        </section>
+        <section class="ProfileScreen__section ProfileScreen__wide">
+          <h2 class="ProfileScreen__heading">Language</h2>
+          <p style="margin:0">Italiano</p>
+        </section>
+      </div>
+      <!-- ▲ End of screen content -->
+    </main>
+    <nav class="BottomNav__nav" aria-label="Main">
+      <a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-checklist"/></svg></span><span class="BottomNav__label">Shopping</span></a><a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-restaurant"/></svg></span><span class="BottomNav__label">Recipes</span></a><a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-calendar-month"/></svg></span><span class="BottomNav__label">Menu</span></a><a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-groups"/></svg></span><span class="BottomNav__label">Household</span></a>
+    </nav>
+  </div>
+  
+</body>
+</html>
