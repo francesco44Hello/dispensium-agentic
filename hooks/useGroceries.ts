@@ -38,12 +38,15 @@ export function useGroceries(householdId: string, uid: string, service: GroceryS
     };
   }, [householdId, service]);
 
-  const run = useCallback(async (action: () => Promise<unknown>) => {
+  // Resolves to true when the action succeeded, so callers can follow up (e.g. "Added to Conad").
+  const run = useCallback(async (action: () => Promise<unknown>): Promise<boolean> => {
     setError(null);
     try {
       await action();
+      return true;
     } catch (err) {
       setError(err instanceof GroceryError ? err.code : 'unknown');
+      return false;
     }
   }, []);
 

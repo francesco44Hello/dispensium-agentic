@@ -156,6 +156,11 @@ const en = {
   'list.groupBy': 'Group the list',
   'list.byCategory': 'By category',
   'list.byShop': 'By shop',
+  'shopTabs.label': 'Shops',
+  'shopTabs.all': 'All',
+  'shopTabs.done': 'all done',
+  'shopTabs.next': 'Next: {shop} · {count} left',
+  'shopTabs.added': 'Added to {shop}',
   'list.viewSaveError': 'Your choice could not be saved. Please try again.',
 
   'recipes.title': 'Everyday Recipes',
@@ -455,6 +460,11 @@ const it: Record<MessageKey, string> = {
   'list.groupBy': 'Raggruppa la lista',
   'list.byCategory': 'Per categoria',
   'list.byShop': 'Per negozio',
+  'shopTabs.label': 'Negozi',
+  'shopTabs.all': 'Tutto',
+  'shopTabs.done': 'tutto preso',
+  'shopTabs.next': 'Prossimo: {shop} · ancora {count}',
+  'shopTabs.added': 'Aggiunto a {shop}',
   'list.viewSaveError': 'Non è stato possibile salvare la scelta. Riprova.',
 
   'recipes.title': 'Ricette di tutti i giorni',

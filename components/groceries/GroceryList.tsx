@@ -1,13 +1,17 @@
 'use client';
 
-import { useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { MdChecklist, MdStorefront, MdTune } from 'react-icons/md';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { MdChecklist, MdChevronRight, MdStorefront, MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
 import { groupByShop } from '../../utils/groupByShop';
+import { getCategory, mergeCategoryMaps } from '../../utils/categorize';
+import { ALL_TAB, buildShopTabs, nextShopTab, resolveShopTab, shopTabForCategory, shopTabKey } from '../../utils/shopTabs';
+import { defaultCategoryMap } from '../../constants/categories';
 import { useGroceries } from '../../hooks/useGroceries';
 import { useCategoryOrder } from '../../hooks/useCategoryOrder';
 import { useListView } from '../../hooks/useListView';
 import { useShops } from '../../hooks/useShops';
+import { useSelectedShopTab } from '../../hooks/useSelectedShopTab';
 import {
   groceryService as defaultService,
   preferenceService as defaultPreferences,
@@ -21,6 +25,7 @@ import { CategoryOrderList } from './CategoryOrderList';
 import { CustomizeSheet } from './CustomizeSheet';
 import { GroceryInput } from './GroceryInput';
 import { ShopSection } from './ShopSection';
+import { ShopTabs, shopTabId } from './ShopTabs';
 import { ShopsPanel } from './ShopsPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../../i18n/messages';
@@ -56,7 +61,7 @@ export function GroceryList({
   preferences = defaultPreferences,
   shops: shopService = defaultShops,
 }: GroceryListProps) {
-  const { items, error, addItem, setCompleted, clearCompleted } = useGroceries(householdId, uid, service);
+  const { items, categoryMap, error, addItem, setCompleted, clearCompleted } = useGroceries(householdId, uid, service);
   const categoryOrder = useCategoryOrder(uid, preferences);
   const shops = useShops(householdId, shopService);
   const listView = useListView(uid, preferences);
@@ -67,7 +72,17 @@ export function GroceryList({
   const orderTabRef = useRef<HTMLButtonElement>(null);
   const shopsTabRef = useRef<HTMLButtonElement>(null);
   const closeCustomize = useCallback(() => setCustomizing(false), []);
+  const [savedShopTab, selectShopTab] = useSelectedShopTab(householdId);
+  const shopPanelId = useId();
+  // "Added to Conad": the shop a new item went to, shown for a few seconds.
+  const [addedTo, setAddedTo] = useState<string | null>(null);
   const { t } = useLocale();
+
+  useEffect(() => {
+    if (addedTo === null) return;
+    const timer = window.setTimeout(() => setAddedTo(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [addedTo]);
 
   if (items === null) {
     return (
@@ -82,6 +97,25 @@ export function GroceryList({
   const order = categoryOrder.saved?.length ? categoryOrder.order : [];
   // The switch shows only once the household has a shop; without shops the list is always By category.
   const byShop = shops.shops.length > 0 && listView.view === 'shop';
+  const shopTabs = byShop ? buildShopTabs(groupByShop(items, shops.shops, shops.assignments, order)) : [];
+  const shopTab = resolveShopTab(shopTabs, savedShopTab);
+  const shownShop = shopTabs.find((candidate) => candidate.key === shopTab);
+  const nextShop = nextShopTab(shopTabs, shopTab);
+
+  // In one shop's view, a new item that belongs elsewhere would seem to vanish, so say where it went.
+  const add = async (name: string) => {
+    if (!(await addItem(name)) || !byShop || shopTab === ALL_TAB) return;
+    const category = getCategory(name, mergeCategoryMaps(defaultCategoryMap, categoryMap));
+    const target = shopTabForCategory(category, shops.assignments, shops.shops);
+    if (target === shopTab) return;
+    setAddedTo(shops.shops.find((shop) => shopTabKey(shop.id) === target)?.name ?? t('shops.any'));
+  };
+
+  const goToShop = (key: string) => {
+    selectShopTab(key);
+    setAddedTo(null);
+  };
+
   const tabId = (name: Tab) => `${tabsId}-${name}`;
   const panelId = `${tabsId}-panel`;
 
@@ -110,7 +144,7 @@ export function GroceryList({
         </button>
       </div>
 
-      <GroceryInput onAdd={addItem} />
+      <GroceryInput onAdd={(name) => void add(name)} />
 
       {shops.shops.length > 0 && (
         <div className={segmented.segmented} role="group" aria-label={t('list.groupBy')}>
@@ -140,11 +174,37 @@ export function GroceryList({
       {items.length === 0 && <p className={styles.status}>{t('grocery.empty')}</p>}
 
       {items.length > 0 && byShop && (
-        <div className={styles.shopSections}>
-          {groupByShop(items, shops.shops, shops.assignments, order).map((section) => (
-            <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} />
-          ))}
-        </div>
+        <>
+          <ShopTabs tabs={shopTabs} selected={shopTab} panelId={shopPanelId} onSelect={goToShop} />
+          <div id={shopPanelId} role="tabpanel" aria-labelledby={shopTabId(shopTab)}>
+            {shopTab === ALL_TAB ? (
+              <div className={styles.shopSections}>
+                {shopTabs[0].sections.map((section) => (
+                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} />
+                ))}
+              </div>
+            ) : (
+              <div className={styles.groups}>
+                {shownShop?.sections.flatMap((section) => section.groups).map((group) => (
+                  <CategoryGroup key={group.category} category={group.category} items={group.items} onToggle={setCompleted} />
+                ))}
+              </div>
+            )}
+            {nextShop && (
+              <button type="button" className={styles.nextShop} onClick={() => goToShop(nextShop.key)}>
+                {t('shopTabs.next', { shop: nextShop.shop?.name ?? t('shops.any'), count: String(nextShop.left) })}
+                <MdChevronRight aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {addedTo !== null && (
+        <p role="status" className={styles.addedToast}>
+          <MdStorefront aria-hidden="true" />
+          {t('shopTabs.added', { shop: addedTo })}
+        </p>
       )}
 
       {items.length > 0 && !byShop && (

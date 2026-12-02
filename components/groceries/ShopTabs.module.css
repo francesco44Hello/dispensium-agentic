@@ -1,0 +1,61 @@
+/* Sticky so the shop can be changed from anywhere in a long list. Scrolls sideways when the shops do not fit. */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 6px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: var(--surface-tint);
+  border: 2px solid var(--primary-color);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.tabs svg {
+  flex-shrink: 0;
+  font-size: 1.2rem;
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.count {
+  min-width: 26px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--primary-color);
+  background: var(--muted);
+  border-radius: 12px;
+}
+
+.done {
+  background: var(--primary-button);
+}
