@@ -201,8 +201,37 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // The category map is written once, when the household is created. Members can read it; no client edits it.
+      // Shops are shared by the household: any member adds, renames or deletes one, like the list itself.
+      // createdAt orders the shops and never changes. Names follow the item rules, capped at 40 characters.
+      match /shops/{shopId} {
+        function validShop() {
+          return request.resource.data.keys().hasOnly(['name', 'createdAt'])
+            && validText(request.resource.data.name)
+            && request.resource.data.name.size() <= 40
+            && request.resource.data.createdAt is timestamp;
+        }
+
+        allow read, delete: if signedIn() && isMember(hid);
+        allow create: if signedIn() && isMember(hid) && validShop();
+        allow update: if signedIn()
+          && isMember(hid)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && validShop();
+      }
+
+      // configuration/categoryMap is written once, when the household is created; no client edits it.
+      // configuration/shopAssignments maps a category key to a shop id. One map means a category belongs to at most
+      // one shop. Any member edits it. Keys must be known category keys; values are shop ids, and an id that
+      // points at no shop is shown as "Any shop" by the client (rules cannot loop over map values).
       match /configuration/{doc} {
+        function validAssignments() {
+          return request.resource.data.keys().hasOnly(['map'])
+            && request.resource.data.map is map
+            && request.resource.data.map.keys().hasOnly([
+              'fruits', 'vegetables', 'dairy', 'meat', 'fish', 'bakery', 'pantry', 'snacks', 'drinks', 'household', 'other'
+            ]);
+        }
+
         allow read: if signedIn() && isMember(hid);
         allow create: if signedIn()
           && doc == 'categoryMap'
@@ -210,6 +239,10 @@ service cloud.firestore {
           // Owner bootstrap: the household and member doc are created in the same transaction,
           // so membership cannot be checked yet. Only allowed while the household does not exist.
           && !exists(/databases/$(database)/documents/households/$(hid));
+        allow create, update: if signedIn()
+          && doc == 'shopAssignments'
+          && isMember(hid)
+          && validAssignments();
         allow delete: if false;
       }
     }

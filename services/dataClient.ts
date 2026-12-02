@@ -2,6 +2,8 @@ import { createGroceryService } from './groceryService';
 import { createHouseholdService } from './householdService';
 import { createRecipeService } from './recipeService';
 import { createMenuService } from './menuService';
+import { createPreferenceService } from './preferenceService';
+import { createShopService } from './shopService';
 import { withDevSeed } from './dataBackends/devSeed';
 import type { SeedFile } from '../types/seed';
 import { isMockAuth } from './authClient';
@@ -15,6 +17,8 @@ const backend = isMockAuth ? createMemoryDataBackend() : createFirestoreDataBack
 export const householdService = createHouseholdService(backend.households);
 export const groceryService = createGroceryService(backend.groceries);
 export const menuService = createMenuService(backend.menu);
+export const preferenceService = createPreferenceService(backend.preferences);
+export const shopService = createShopService(backend.shops);
 
 // Local mock mode only: the seed file is written by `npm run dev:seed` into public/dev/ (git-ignored).
 const loadDevSeed = async (): Promise<SeedFile | null> => {

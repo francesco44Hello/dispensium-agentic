@@ -11,6 +11,13 @@
   gap: 16px;
 }
 
+/* By shop: one block per shop, each holding its categories. */
+.shopSections {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 @media (min-width: 1024px) {
   .groups {
     display: grid;
@@ -19,6 +26,29 @@
     row-gap: 16px;
     align-items: start;
   }
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.customize {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  color: var(--primary-color);
+  background: transparent;
+  border: 2px solid var(--primary-color);
+  border-radius: 12px;
+  cursor: pointer;
 }
 
 .title {
@@ -73,4 +103,64 @@
   background-color: var(--primary-button);
   box-shadow: 0 4px 6px rgba(40, 167, 69, 0.2);
   cursor: pointer;
+}
+
+/* Inside the Customize sheet the Done button sits in the footer row, not fixed above the nav. */
+.done {
+  height: 48px;
+  padding: 0 28px;
+}
+
+.reset {
+  font: inherit;
+  font-weight: var(--font-weight-brand);
+  color: var(--surface);
+  background: var(--add-button);
+  border: 2px solid var(--primary-color);
+  border-radius: 999px;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+/* By shop, one shop shown: a dashed link to the next shop, after its last item. */
+.nextShop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--primary-color);
+  text-align: left;
+  background: transparent;
+  border: 2px dashed var(--primary-color);
+  border-radius: 30px;
+  cursor: pointer;
+}
+
+.nextShop svg {
+  margin-left: auto;
+  font-size: 1.4rem;
+}
+
+/* "Added to Conad": floats above Grocery completed for a few seconds. */
+.addedToast {
+  position: fixed;
+  bottom: calc(var(--nav-height) + 96px);
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 18px;
+  color: var(--secondary-color);
+  background: var(--primary-color);
+  border-radius: 24px;
+  box-shadow: 0 8px 18px rgba(45, 60, 89, 0.3);
+  transform: translateX(-50%);
+  white-space: nowrap;
 }

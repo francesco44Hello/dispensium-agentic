@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dispensium mockup: collapse shops</title>
+  <!-- Built from design/system/base.html. See decisions.md in this folder. Option A: tap a shop banner to fold it away. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/app/globals.css">
+  <script src="/design/system/mockup.js" data-modules="
+    /components/AppShell.module.css
+    /components/layout/AppHeader.module.css
+    /components/layout/BottomNav.module.css
+    /components/profile/ProfileAvatar.module.css
+    /components/profile/ProfileScreen.module.css
+    /components/groceries/GroceryList.module.css
+    /components/groceries/GroceryInput.module.css
+    /components/groceries/CategoryGroup.module.css
+    /components/groceries/GroceryItemRow.module.css
+  "></script>
+  <style>
+    :root { --font-balsamiq: "Balsamiq Sans"; }
+    .ui-icon { width: 1em; height: 1em; fill: currentColor; }
+  </style>
+  <link rel="stylesheet" href="/design/features/list-personalization/list-personalization.css">
+  <link rel="stylesheet" href="/design/features/shop-navigation/shop-navigation.css">
+</head>
+<body>
+  <div class="AppShell__shell">
+    <header class="AppHeader__header">
+      <button type="button" class="AppHeader__icon" aria-label="Open menu"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-menu"/></svg></button>
+      <div class="AppHeader__titleGroup"><div class="AppHeader__brandRow"><h1 class="AppHeader__title">Dispensium</h1></div></div>
+      <a href="#" class="AppHeader__profile" aria-label="Profile"><img class="ProfileAvatar__small" src="/public/avatars/peep-01.svg" alt=""></a>
+    </header>
+    <main class="AppShell__content">
+      <!-- ▼ Screen content -->
+      <section class="GroceryList__list">
+        <div class="titleRow">
+          <h2 class="GroceryList__title">What's missing?</h2>
+          <button type="button" class="iconButton" aria-label="Customize list"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-tune"/></svg></button>
+        </div>
+        <form class="GroceryInput__form" onsubmit="return false">
+          <input type="text" class="GroceryInput__input" placeholder="Add a grocery item (e.g., apple)...">
+          <button type="submit" class="GroceryInput__submit" aria-label="Add"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-add-circle-outline"/></svg></button>
+        </form>
+        <div class="segmented" role="group" aria-label="Group the list"><button type="button" aria-pressed="false"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-checklist"/></svg>By category</button><button type="button" aria-pressed="true"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-storefront"/></svg>By shop</button></div>
+        <div class="GroceryList__groups shopStack"><section class="shopSection"><h2 class="shopHeading"><button type="button" class="shopBanner collapsible collapsed" aria-expanded="false"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-storefront"/></svg><span class="shopTitle">Conad</span><span class="count">20 items</span><span class="chevron"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-keyboard-arrow-down"/></svg></span></button></h2></section><section class="shopSection"><h2 class="shopHeading"><button type="button" class="shopBanner collapsible" aria-expanded="true"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-storefront"/></svg><span class="shopTitle">Casa del Detersivo</span><span class="count">4 of 5 left</span><span class="chevron"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-keyboard-arrow-up"/></svg></span></button></h2><section class="CategoryGroup__group"><h2 class="CategoryGroup__heading"><svg class="CategoryGroup__icon" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true"><use href="/public/icons/sprite.svg#cat-household"/></svg>Household</h2><ul class="CategoryGroup__items"><li class="GroceryItemRow__row"><label class="GroceryItemRow__label"><input type="checkbox"><span>Detersivo piatti</span></label></li><li class="GroceryItemRow__row"><label class="GroceryItemRow__label"><input type="checkbox" checked><span class="GroceryItemRow__done">Carta igienica</span></label></li><li class="GroceryItemRow__row"><label class="GroceryItemRow__label"><input type="checkbox"><span>Ammorbidente</span></label></li><li class="GroceryItemRow__row"><label class="GroceryItemRow__label"><input type="checkbox"><span>Spugne</span></label></li><li class="GroceryItemRow__row"><label class="GroceryItemRow__label"><input type="checkbox"><span>Sacchi spazzatura</span></label></li></ul></section></section></div>
+        <div class="GroceryList__footer"><button type="button" class="GroceryList__complete" disabled>Grocery completed</button></div>
+      </section>
+      <!-- ▲ End of screen content -->
+    </main>
+    <nav class="BottomNav__nav" aria-label="Main">
+      <a href="#" class="BottomNav__tab" aria-current="page"><span class="BottomNav__iconWrap BottomNav__active"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-checklist"/></svg></span><span class="BottomNav__label">Shopping</span></a><a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-restaurant"/></svg></span><span class="BottomNav__label">Recipes</span></a><a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-calendar-month"/></svg></span><span class="BottomNav__label">Menu</span></a><a href="#" class="BottomNav__tab"><span class="BottomNav__iconWrap"><svg class="ui-icon" aria-hidden="true"><use href="/design/system/ui-icons.svg#md-groups"/></svg></span><span class="BottomNav__label">Household</span></a>
+    </nav>
+  </div>
+  
+</body>
+</html>

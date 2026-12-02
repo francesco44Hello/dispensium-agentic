@@ -155,3 +155,9 @@ export const defaultCategoryMap: CategoryMap = {
 };
 
 export const FALLBACK_CATEGORY = 'other';
+
+// Every grocery category key, in the order the list uses when a person has not saved their own.
+// 'other' holds items no keyword matched, so it always comes last by default.
+export const DEFAULT_CATEGORY_ORDER = [
+  'fruits', 'vegetables', 'dairy', 'meat', 'fish', 'bakery', 'pantry', 'snacks', 'drinks', 'household', 'other',
+] as const;
