@@ -5,6 +5,7 @@ import { MdChecklist, MdChevronRight, MdStorefront, MdTune } from 'react-icons/m
 import { groupByCategory } from '../../utils/groupByCategory';
 import { groupByShop } from '../../utils/groupByShop';
 import { getCategory, mergeCategoryMaps } from '../../utils/categorize';
+import { sanitizeInput } from '../../utils/sanitizeInput';
 import { ALL_TAB, buildShopTabs, nextShopTab, resolveShopTab, shopTabForCategory, shopTabKey } from '../../utils/shopTabs';
 import { defaultCategoryMap } from '../../constants/categories';
 import { useGroceries } from '../../hooks/useGroceries';
@@ -74,8 +75,8 @@ export function GroceryList({
   const closeCustomize = useCallback(() => setCustomizing(false), []);
   const [savedShopTab, selectShopTab] = useSelectedShopTab(householdId);
   const shopPanelId = useId();
-  // "Added to Conad": the shop a new item went to, shown for a few seconds.
-  const [addedTo, setAddedTo] = useState<string | null>(null);
+  // "Added to Conad": the shop a new item went to, shown for a few seconds. A new object per add restarts the timer.
+  const [addedTo, setAddedTo] = useState<{ shop: string } | null>(null);
   const { t } = useLocale();
 
   useEffect(() => {
@@ -105,10 +106,11 @@ export function GroceryList({
   // In one shop's view, a new item that belongs elsewhere would seem to vanish, so say where it went.
   const add = async (name: string) => {
     if (!(await addItem(name)) || !byShop || shopTab === ALL_TAB) return;
-    const category = getCategory(name, mergeCategoryMaps(defaultCategoryMap, categoryMap));
+    // Same cleaning as groceryService, so the shop predicted is the one the stored name lands in.
+    const category = getCategory(sanitizeInput(name).trim(), mergeCategoryMaps(defaultCategoryMap, categoryMap));
     const target = shopTabForCategory(category, shops.assignments, shops.shops);
     if (target === shopTab) return;
-    setAddedTo(shops.shops.find((shop) => shopTabKey(shop.id) === target)?.name ?? t('shops.any'));
+    setAddedTo({ shop: shops.shops.find((shop) => shopTabKey(shop.id) === target)?.name ?? t('shops.any') });
   };
 
   const goToShop = (key: string) => {
@@ -179,7 +181,7 @@ export function GroceryList({
           <div id={shopPanelId} role="tabpanel" aria-labelledby={shopTabId(shopTab)}>
             {shopTab === ALL_TAB ? (
               <div className={styles.shopSections}>
-                {shopTabs[0].sections.map((section) => (
+                {(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
                   <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} />
                 ))}
               </div>
@@ -203,7 +205,7 @@ export function GroceryList({
       {addedTo !== null && (
         <p role="status" className={styles.addedToast}>
           <MdStorefront aria-hidden="true" />
-          {t('shopTabs.added', { shop: addedTo })}
+          {t('shopTabs.added', { shop: addedTo.shop })}
         </p>
       )}
 

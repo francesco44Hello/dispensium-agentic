@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { GroceryList } from '../components/groceries/GroceryList';
 import { createGroceryService } from '../services/groceryService';
 import { createPreferenceService } from '../services/preferenceService';
@@ -131,5 +131,121 @@ describe('shop tabs (By shop view)', () => {
     await setup();
     fireEvent.click(screen.getByRole('button', { name: 'By category' }));
     await waitFor(() => expect(screen.queryByRole('tablist', { name: 'Shops' })).toBeNull());
+  });
+
+  it('announces a finished shop as all done', async () => {
+    await setup();
+    selectChip(/^Casa del Detersivo/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'soap' }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Casa del Detersivo.*all done/ })).toBeTruthy());
+    const doneMark = within(screen.getByRole('tab', { name: /Casa del Detersivo/ })).getByRole('img', { name: 'all done' });
+    expect(doneMark.textContent).toBe('✓');
+  });
+
+  it('predicts the shop from the name the service stores, after blocked characters are removed', async () => {
+    await setup();
+    selectChip(/^Casa del Detersivo/);
+    // Raw, 'ap<ple' splits into 'ap' and 'ple' (Any shop). Stored as 'apple' it is fruit, which is Conad.
+    fireEvent.change(screen.getByPlaceholderText(/add a grocery item/i), { target: { value: 'ap<ple' } });
+    fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    expect((await screen.findByRole('status')).textContent).toBe('Added to Conad');
+  });
+});
+
+describe('shop tabs keyboard (tablist pattern)', () => {
+  const tablist = () => screen.getByRole('tablist', { name: 'Shops' });
+  const chip = (name: RegExp) => within(tablist()).getByRole('tab', { name });
+  const chipTabs = () => within(tablist()).getAllByRole('tab');
+  const tabStops = () => chipTabs().map((tab) => tab.getAttribute('tabindex'));
+
+  it('gives the tab stop to the selected chip only (roving tabindex)', async () => {
+    await setup();
+    expect(tabStops()).toEqual(['0', '-1', '-1', '-1']);
+    selectChip(/^Conad/);
+    expect(tabStops()).toEqual(['-1', '0', '-1', '-1']);
+  });
+
+  it('ArrowRight and ArrowLeft select and focus the next and previous chip, wrapping at the ends', async () => {
+    await setup();
+    fireEvent.keyDown(chip(/^All/), { key: 'ArrowRight' });
+    expect(chip(/^Conad/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^Conad/));
+
+    fireEvent.keyDown(chip(/^Conad/), { key: 'ArrowRight' });
+    expect(chip(/^Casa del Detersivo/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^Casa del Detersivo/));
+
+    fireEvent.keyDown(chip(/^Casa del Detersivo/), { key: 'ArrowLeft' });
+    expect(chip(/^Conad/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^Conad/));
+
+    fireEvent.keyDown(chip(/^Conad/), { key: 'ArrowLeft' });
+    expect(chip(/^All/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^All/));
+
+    // Wrap: left from the first chip goes to the last (Any shop), right from the last goes to the first (All).
+    fireEvent.keyDown(chip(/^All/), { key: 'ArrowLeft' });
+    expect(chip(/^Any shop/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^Any shop/));
+
+    fireEvent.keyDown(chip(/^Any shop/), { key: 'ArrowRight' });
+    expect(chip(/^All/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^All/));
+  });
+
+  it('Home and End select and focus the first and last chip', async () => {
+    await setup();
+    selectChip(/^Conad/);
+    fireEvent.keyDown(chip(/^Conad/), { key: 'End' });
+    expect(chip(/^Any shop/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^Any shop/));
+
+    fireEvent.keyDown(chip(/^Any shop/), { key: 'Home' });
+    expect(chip(/^All/).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(chip(/^All/));
+  });
+});
+
+describe('the Added to note timing', () => {
+  const addItemUi = async (name: string) => {
+    fireEvent.change(screen.getByPlaceholderText(/add a grocery item/i), { target: { value: name } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    });
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('goes away 4 seconds after the item is added', async () => {
+    await setup();
+    selectChip(/^Casa del Detersivo/);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await addItemUi('yogurt');
+    expect(screen.getByRole('status').textContent).toBe('Added to Conad');
+    act(() => vi.advanceTimersByTime(3999));
+    expect(screen.getByRole('status')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('restarts the 4 seconds when a second item goes to the same shop', async () => {
+    await setup();
+    selectChip(/^Casa del Detersivo/);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await addItemUi('yogurt');
+    act(() => vi.advanceTimersByTime(3000));
+    await addItemUi('butter');
+    act(() => vi.advanceTimersByTime(3999));
+    expect(screen.getByRole('status').textContent).toBe('Added to Conad');
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('shows no note on All', async () => {
+    await setup();
+    await addItemUi('yogurt');
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
