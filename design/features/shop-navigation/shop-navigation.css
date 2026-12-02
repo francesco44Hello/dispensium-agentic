@@ -1,0 +1,146 @@
+/* Shop navigation proposals. Builds on list-personalization.css (shopSection, shopBanner, sheet, orderRow).
+   Each block names the CSS Module it would become. Tokens only, plus the navy shadow the app already uses. */
+
+/* ── GroceryList.module.css: shops stacked in one column, also on desktop ─────────────── */
+.shopStack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ── ShopSection.module.css (option A): the banner is a button that folds the shop ───── */
+.shopHeading {
+  margin: 0;
+}
+
+.shopBanner.collapsible {
+  width: 100%;
+  min-height: 52px;
+  font-family: inherit;
+  text-align: left;
+  border: none;
+  cursor: pointer;
+}
+
+.shopBanner .shopTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shopBanner .chevron {
+  display: flex;
+  margin-right: -6px;
+  font-size: 1.6rem;
+}
+
+/* Folded: the banner stays, the items are not rendered. Slightly flatter so open shops stand out. */
+.shopBanner.collapsed {
+  box-shadow: none;
+  opacity: 0.92;
+}
+
+/* ── ShopTabs.module.css (option B): one shop at a time ───────────────────────────────── */
+.shopTabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 6px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shopTabs button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: var(--surface-tint);
+  border: 2px solid var(--primary-color);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.shopTabs button[aria-selected='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.shopTabs .ui-icon {
+  font-size: 1.2rem;
+}
+
+.tabCount {
+  min-width: 26px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--primary-color);
+  background: var(--muted);
+  border-radius: 12px;
+}
+
+/* After the last item of a shop: one tap to the next shop on the route. */
+.nextShop {
+  display: flex;
+  width: 100%;
+  font-family: inherit;
+  color: var(--primary-color);
+  background: transparent;
+  cursor: pointer;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 1.05rem;
+  border: 2px dashed var(--primary-color);
+  border-radius: 30px;
+}
+
+.nextShop .ui-icon {
+  margin-left: auto;
+  font-size: 1.4rem;
+}
+
+/* ── CustomizeSheet (option C): personal route above the household shops ──────────────── */
+.sheetSubhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-brand);
+}
+
+/* "Added to Conad": a short note when a new item belongs to another shop than the one shown. */
+.addedToast {
+  position: fixed;
+  bottom: calc(var(--nav-height) + 96px);
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 18px;
+  font-size: 1rem;
+  color: var(--secondary-color);
+  background: var(--primary-color);
+  border-radius: 24px;
+  box-shadow: 0 8px 18px rgba(45, 60, 89, 0.3);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.addedToast .ui-icon {
+  font-size: 1.2rem;
+}
