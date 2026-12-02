@@ -52,3 +52,9 @@ fits how the list is used in the shop. Built with these additions (`02-shop-tabs
 6. "Next: Conad · 20 left" at the end of a shop's list moves to the next chip in order (skipping All); hidden on the
    last chip and on All.
 No database or rules change. By category and the All chip behave as before.
+
+## Pinned chip row: frosted band (2026-12-02)
+Testing on staging showed items scrolling between the pinned chips. Three treatments were mocked scrolled
+(`05-sticky-chips.html`, `05-sticky-*.png`): frosted, navy tray, matched gradient. The owner picked **frosted**:
+only while the row is pinned, a 70% lilac band with a backdrop blur and rounded bottom corners. The matched gradient was
+rejected because iPhone Safari ignores `background-attachment: fixed`, so the band would not match the page there.

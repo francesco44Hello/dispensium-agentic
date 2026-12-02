@@ -9,6 +9,23 @@
   padding: 6px 16px 10px;
   overflow-x: auto;
   scrollbar-width: none;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* Marks the row's resting place; when it scrolls off the top, the row is pinned. */
+.sentinel {
+  height: 0;
+}
+
+/* Pinned: a frosted lilac band, so items scrolling underneath blur away instead of showing between the chips. */
+.stuck {
+  background: color-mix(in srgb, var(--surface-tint) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 8px 16px rgba(45, 60, 89, 0.12);
 }
 
 .tabs::-webkit-scrollbar {

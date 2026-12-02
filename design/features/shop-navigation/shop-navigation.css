@@ -144,3 +144,39 @@
 .addedToast .ui-icon {
   font-size: 1.2rem;
 }
+
+/* ── Stuck chip row: three treatments for when items scroll under it (05-sticky-chips.html) ── */
+/* 1. Frosted: a translucent lilac band that blurs what passes underneath. */
+[data-v='glass'] .shopTabs {
+  background: color-mix(in srgb, var(--surface-tint) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 8px 16px rgba(45, 60, 89, 0.12);
+}
+
+/* 2. Navy tray: the chips sit in a floating navy pill, like the bottom nav. */
+[data-v='navy'] .shopTabs {
+  margin: 0 -6px;
+  padding: 6px;
+  background: var(--primary-color);
+  border-radius: 30px;
+  box-shadow: 0 8px 18px rgba(45, 60, 89, 0.3);
+}
+
+[data-v='navy'] .shopTabs button {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+[data-v='navy'] .shopTabs button[aria-selected='true'] {
+  color: var(--primary-color);
+  background: var(--secondary-color);
+}
+
+/* 3. Matched: the band repaints the page gradient (fixed to the viewport), so it looks like empty page. */
+[data-v='match'] .shopTabs {
+  background: linear-gradient(to bottom, var(--muted), var(--secondary-color)) fixed;
+  box-shadow: 0 6px 10px -6px rgba(45, 60, 89, 0.35);
+}
