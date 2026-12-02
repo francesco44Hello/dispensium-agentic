@@ -7,6 +7,7 @@ const fx = vi.hoisted(() => ({
   deleteDoc: vi.fn(),
   writeBatch: vi.fn(),
   serverTimestamp: { __sentinel: 'server-timestamp' },
+  deleteField: { __sentinel: 'delete-field' },
 }));
 
 vi.mock('firebase/firestore', () => ({
@@ -16,6 +17,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: fx.getDoc,
   setDoc: fx.setDoc,
   serverTimestamp: () => fx.serverTimestamp,
+  deleteField: () => fx.deleteField,
   addDoc: vi.fn(),
   deleteDoc: fx.deleteDoc,
   documentId: vi.fn(),
@@ -286,5 +288,110 @@ describe('subscribeToRemovedMembers (Firestore)', () => {
     createFirestoreDataBackend().households.subscribeToRemovedMembers('hh-1', listener);
 
     expect(listener).toHaveBeenCalledWith([]);
+  });
+});
+
+describe('category order (Firestore)', () => {
+  it('saves the order on the user document, merged with its other fields', async () => {
+    await createFirestoreDataBackend().preferences.saveCategoryOrder('alice', ['dairy', 'fruits']);
+    expect(fx.setDoc).toHaveBeenCalledWith({ path: 'users/alice' }, { categoryOrder: ['dairy', 'fruits'] }, { merge: true });
+  });
+
+  it('reads the order from the user document, keeping only strings', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((ref: { path: string }, next: (snap: Snap) => void) => {
+      expect(ref.path).toBe('users/alice');
+      next(snapWith({ activeHouseholdId: 'hh-1', categoryOrder: ['dairy', 3, 'fish'] }));
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+
+    createFirestoreDataBackend().preferences.subscribeToCategoryOrder('alice', listener);
+
+    expect(listener).toHaveBeenCalledWith(['dairy', 'fish']);
+  });
+
+  it('reports an empty order when the user cannot read their preferences', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, _next: unknown, error: (err: unknown) => void) => {
+      error(new Error('permission-denied'));
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+
+    createFirestoreDataBackend().preferences.subscribeToCategoryOrder('alice', listener);
+
+    expect(listener).toHaveBeenCalledWith([]);
+  });
+
+  it('reports an empty order when none is saved', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, next: (snap: Snap) => void) => {
+      next(snapWith(undefined));
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+
+    createFirestoreDataBackend().preferences.subscribeToCategoryOrder('alice', listener);
+
+    expect(listener).toHaveBeenCalledWith([]);
+  });
+});
+
+describe('shops (Firestore)', () => {
+  it('saves a category assignment as a merged map field, and clears it with deleteField', async () => {
+    const backend = createFirestoreDataBackend().shops;
+    await backend.assignCategory('hh-1', 'dairy', 'conad');
+    expect(fx.setDoc).toHaveBeenCalledWith(
+      { path: 'households/hh-1/configuration/shopAssignments' },
+      { map: { dairy: 'conad' } },
+      { merge: true },
+    );
+    await backend.assignCategory('hh-1', 'dairy', null);
+    expect(fx.setDoc).toHaveBeenLastCalledWith(
+      { path: 'households/hh-1/configuration/shopAssignments' },
+      { map: { dairy: fx.deleteField } },
+      { merge: true },
+    );
+  });
+
+  it('deletes a shop and unassigns only its categories in one batch', async () => {
+    const batch = { delete: vi.fn(), set: vi.fn(), commit: vi.fn().mockResolvedValue(undefined) };
+    fx.writeBatch.mockReturnValue(batch);
+    fx.getDoc.mockResolvedValue(snapWith({ map: { dairy: 'conad', fruits: 'conad', household: 'casa' } }));
+
+    await createFirestoreDataBackend().shops.deleteShop('hh-1', 'conad');
+
+    expect(batch.delete).toHaveBeenCalledWith({ path: 'households/hh-1/shops/conad' });
+    expect(batch.set).toHaveBeenCalledWith(
+      { path: 'households/hh-1/configuration/shopAssignments' },
+      { map: { dairy: fx.deleteField, fruits: fx.deleteField } },
+      { merge: true },
+    );
+    expect(batch.commit).toHaveBeenCalled();
+  });
+
+  it('reads shops with a name and creation time, and an empty list when it cannot read them', async () => {
+    const { onSnapshot } = await import('firebase/firestore');
+    vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, next: (snap: unknown) => void) => {
+      next({ docs: [{ id: 'conad', data: () => ({ name: 'Conad', createdAt: { toDate: () => new Date(5) } }) }] });
+      return () => undefined;
+    }) as never);
+    const listener = vi.fn();
+    createFirestoreDataBackend().shops.subscribeToShops('hh-1', listener);
+    expect(listener).toHaveBeenCalledWith([{ id: 'conad', name: 'Conad', createdAt: new Date(5) }]);
+
+    vi.mocked(onSnapshot).mockImplementationOnce(((_ref: unknown, _next: unknown, error: (err: unknown) => void) => {
+      error(new Error('permission-denied'));
+      return () => undefined;
+    }) as never);
+    const failed = vi.fn();
+    createFirestoreDataBackend().shops.subscribeToShops('hh-1', failed);
+    expect(failed).toHaveBeenCalledWith([]);
+  });
+
+  it('saves the list view on the user document, merged', async () => {
+    await createFirestoreDataBackend().preferences.saveListView('alice', 'shop');
+    expect(fx.setDoc).toHaveBeenCalledWith({ path: 'users/alice' }, { listView: 'shop' }, { merge: true });
   });
 });

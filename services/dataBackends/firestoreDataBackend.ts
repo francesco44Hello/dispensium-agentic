@@ -4,6 +4,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   documentId,
   getDoc,
@@ -30,16 +31,22 @@ import type { NewRecipe, RecipeBackend, RecipeChanges } from '../recipeService';
 import { defaultCategoryMap } from '../../constants/categories';
 import { isCategoryMap, isPartialDayMenu } from '../../utils/dataGuards';
 import { hasCode } from '../../utils/hasCode';
+import { isRecord } from '../../utils/isRecord';
 import type { CategoryMap } from '../../types/category';
 import type { GroceryItem } from '../../types/grocery';
 import type { Recipe } from '../../types/recipe';
 import type { MenuBackend } from '../menuService';
+import type { PreferenceBackend } from '../preferenceService';
+import type { ShopBackend } from '../shopService';
+import type { Shop } from '../../types/shop';
 import type { DayMenu, MealEntry, MealType } from '../../types/menu';
 import type { HouseholdMember, InviteCode } from '../../types/household';
 import type { Unsubscribe } from '../../types/subscription';
 import type { DataBackend } from './dataBackend';
 
-// Firestore layout: households/{hid}/{members,groceries,configuration}, users/{uid}, inviteCodes/{code}.
+// Firestore layout: households/{hid}/{members,groceries,shops,configuration}, users/{uid} (activeHouseholdId,
+// categoryOrder, listView),
+// inviteCodes/{code}.
 // Lazily resolved so importing this module on the server is safe.
 const db = (): Firestore => getFirestore(getFirebaseApp());
 const BATCH_LIMIT = 500;
@@ -388,5 +395,97 @@ export function createFirestoreDataBackend(): DataBackend {
     },
   };
 
-  return { households: householdBackend, groceries: groceryBackend, recipes: recipeBackend, menu: menuBackend };
+  const preferenceBackend: PreferenceBackend = {
+    subscribeToCategoryOrder(uid, listener): Unsubscribe {
+      return onSnapshot(
+        doc(db(), 'users', uid),
+        (snap) => {
+          const order: unknown = snap.data()?.categoryOrder;
+          listener(Array.isArray(order) ? order.filter((key): key is string => typeof key === 'string') : []);
+        },
+        // Not allowed to read the preferences (or the rules refused it): fall back to the default order.
+        () => listener([]),
+      );
+    },
+
+    async saveCategoryOrder(uid, order) {
+      await setDoc(doc(db(), 'users', uid), { categoryOrder: order }, { merge: true });
+    },
+
+    subscribeToListView(uid, listener): Unsubscribe {
+      return onSnapshot(
+        doc(db(), 'users', uid),
+        (snap) => listener(snap.data()?.listView ?? null),
+        () => listener(null),
+      );
+    },
+
+    async saveListView(uid, view) {
+      await setDoc(doc(db(), 'users', uid), { listView: view }, { merge: true });
+    },
+  };
+
+  const assignmentsRef = (householdId: string) => doc(db(), 'households', householdId, 'configuration', 'shopAssignments');
+
+  const shopBackend: ShopBackend = {
+    subscribeToShops(householdId, listener): Unsubscribe {
+      return onSnapshot(
+        collection(db(), 'households', householdId, 'shops'),
+        (snap) =>
+          listener(
+            snap.docs.map(
+              (d): Shop => ({ id: d.id, name: textField(d.data().name, ''), createdAt: toDate(d.data().createdAt) }),
+            ),
+          ),
+        () => listener([]),
+      );
+    },
+
+    async addShop(householdId, name) {
+      const ref = await addDoc(collection(db(), 'households', householdId, 'shops'), { name, createdAt: new Date() });
+      return ref.id;
+    },
+
+    async renameShop(householdId, id, name) {
+      await updateDoc(doc(db(), 'households', householdId, 'shops', id), { name });
+    },
+
+    // One batch: the shop goes, and its categories go back to Any shop. Items are not touched.
+    async deleteShop(householdId, id) {
+      const current: unknown = (await getDoc(assignmentsRef(householdId))).data()?.map;
+      const cleared = Object.entries(isRecord(current) ? current : {})
+        .filter(([, shopId]) => shopId === id)
+        .map(([category]) => [category, deleteField()]);
+      const batch = writeBatch(db());
+      batch.delete(doc(db(), 'households', householdId, 'shops', id));
+      if (cleared.length > 0) batch.set(assignmentsRef(householdId), { map: Object.fromEntries(cleared) }, { merge: true });
+      await batch.commit();
+    },
+
+    subscribeToShopAssignments(householdId, listener): Unsubscribe {
+      return onSnapshot(
+        assignmentsRef(householdId),
+        (snap) => listener(snap.data()?.map ?? {}),
+        () => listener({}),
+      );
+    },
+
+    // A merged map field, so two people moving different categories at once never overwrite each other.
+    async assignCategory(householdId, category, shopId) {
+      await setDoc(
+        assignmentsRef(householdId),
+        { map: { [category]: shopId === null ? deleteField() : shopId } },
+        { merge: true },
+      );
+    },
+  };
+
+  return {
+    households: householdBackend,
+    groceries: groceryBackend,
+    recipes: recipeBackend,
+    menu: menuBackend,
+    preferences: preferenceBackend,
+    shops: shopBackend,
+  };
 }

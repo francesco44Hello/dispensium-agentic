@@ -1,0 +1,43 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 1.2rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--secondary-color);
+  background: var(--primary-color);
+  border-radius: 30px;
+  box-shadow: 0 6px 14px rgba(45, 60, 89, 0.25);
+  overflow-wrap: anywhere;
+}
+
+.banner svg {
+  flex-shrink: 0;
+  font-size: 1.4rem;
+}
+
+.count {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.anyShop {
+  color: var(--primary-color);
+  background: transparent;
+  border: 2px dashed var(--primary-color);
+  box-shadow: none;
+}
+
+.anyShop .count {
+  color: rgba(45, 60, 89, 0.6);
+}

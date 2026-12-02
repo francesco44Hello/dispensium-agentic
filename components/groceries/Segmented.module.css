@@ -1,0 +1,36 @@
+/* Two-option pill switch: the list's By category | By shop toggle and the sheet's Order | Shops tabs. */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 4px;
+  border: 2px solid var(--primary-color);
+  border-radius: 30px;
+}
+
+.segmented button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: transparent;
+  border: none;
+  border-radius: 26px;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'],
+.segmented button[aria-selected='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.segmented svg {
+  font-size: 1.2rem;
+}
