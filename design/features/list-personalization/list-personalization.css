@@ -1,0 +1,454 @@
+/* New components for list personalization, shared by every screen in this folder.
+   Each block names the CSS Module it should become when the feature is built. Tokens only, no literal colours
+   except the navy shadow rgba(45, 60, 89, …) the app already uses. */
+
+/* ── GroceryList.module.css: title row with the Customize button ───────────────────────── */
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titleRow .GroceryList__title {
+  margin-top: 8px;
+}
+
+.iconButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  color: var(--primary-color);
+  background: transparent;
+  border: 2px solid var(--primary-color);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.iconButton.plain {
+  border-color: transparent;
+}
+
+/* ── ViewToggle.module.css: By category | By shop ─────────────────────────────────────── */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 4px;
+  border: 2px solid var(--primary-color);
+  border-radius: 30px;
+}
+
+.segmented button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: transparent;
+  border: none;
+  border-radius: 26px;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.segmented .ui-icon {
+  font-size: 1.2rem;
+}
+
+/* ── CustomizeSheet.module.css: bottom sheet over the list ────────────────────────────── */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(45, 60, 89, 0.45);
+}
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 86vh;
+  padding: 10px 16px 24px;
+  transform: translateX(-50%);
+  background: var(--surface-tint);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -12px 28px rgba(45, 60, 89, 0.3);
+  overflow-y: auto;
+}
+
+.grabber {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(45, 60, 89, 0.3);
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-brand);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgba(45, 60, 89, 0.75);
+}
+
+.hint .ui-icon {
+  flex-shrink: 0;
+  font-size: 1.1rem;
+}
+
+.sheetFooter {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+/* ── CategoryOrderList.module.css: one row per category ───────────────────────────────── */
+.orderList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 4px 0 8px;
+  background: var(--surface);
+  border: 2px solid var(--primary-color);
+  border-radius: 16px;
+}
+
+.orderRow .handle {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  color: rgba(45, 60, 89, 0.5);
+  cursor: grab;
+}
+
+.orderRow .catIcon {
+  flex-shrink: 0;
+  font-size: 1.6rem;
+  filter: drop-shadow(0 2px 3px rgba(45, 60, 89, 0.3));
+}
+
+.orderRow .name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.1rem;
+  font-weight: var(--font-weight-brand);
+}
+
+.orderRow .position {
+  font-size: 0.9rem;
+  color: rgba(45, 60, 89, 0.55);
+}
+
+.orderRow .move {
+  display: flex;
+}
+
+.orderRow .move button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.6rem;
+  color: var(--primary-color);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.orderRow .move button:disabled {
+  opacity: 0.25;
+}
+
+/* The row being dragged lifts off the list. */
+.orderRow.lifted {
+  background: var(--muted);
+  transform: rotate(-1.5deg) scale(1.02);
+  box-shadow: 0 12px 20px rgba(45, 60, 89, 0.3);
+}
+
+.orderRow.lifted .handle {
+  color: var(--primary-color);
+  cursor: grabbing;
+}
+
+/* Where the dragged row will land. */
+.dropSlot {
+  height: 6px;
+  margin: -2px 12px;
+  border-radius: 3px;
+  background: var(--add-button);
+}
+
+/* ── ShopCard.module.css: a shop and its categories ───────────────────────────────────── */
+.shopList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shopCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border: 2px solid var(--primary-color);
+  border-radius: 16px;
+}
+
+.shopCard.anyShop {
+  background: transparent;
+  border-style: dashed;
+}
+
+.shopHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shopHeader .storeIcon {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+}
+
+.shopHeader .shopName {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: var(--font-weight-brand);
+}
+
+.shopHeader .iconButton {
+  width: 40px;
+  height: 40px;
+  font-size: 1.3rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px 0 8px;
+  font-size: 1rem;
+  color: var(--primary-color);
+  background: var(--surface-tint);
+  border: 2px solid var(--primary-color);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.chip .ui-cat {
+  font-size: 1.3rem;
+}
+
+.chip.selected {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.chip.add {
+  padding: 0 14px 0 10px;
+  background: transparent;
+  border-style: dashed;
+}
+
+/* ── MoveMenu.module.css: where should this category go? ──────────────────────────────── */
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 2;
+  min-width: 230px;
+  padding: 6px;
+  background: var(--surface);
+  border: 2px solid var(--primary-color);
+  border-radius: 16px;
+  box-shadow: 0 12px 24px rgba(45, 60, 89, 0.3);
+  cursor: default;
+}
+
+.menu p {
+  margin: 4px 10px 6px;
+  font-size: 0.9rem;
+  color: rgba(45, 60, 89, 0.7);
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 1.05rem;
+  color: var(--primary-color);
+  background: none;
+  border: none;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button[aria-checked='true'] {
+  font-weight: var(--font-weight-brand);
+  background: var(--surface-tint);
+}
+
+.menu button .ui-icon {
+  flex-shrink: 0;
+  font-size: 1.2rem;
+}
+
+.menu .check {
+  margin-left: auto;
+}
+
+/* ── ShopSection.module.css: the list grouped by shop ─────────────────────────────────── */
+.shopSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shopBanner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 1.2rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--secondary-color);
+  background: var(--primary-color);
+  border-radius: 30px;
+  box-shadow: 0 6px 14px rgba(45, 60, 89, 0.25);
+}
+
+.shopBanner .ui-icon {
+  font-size: 1.4rem;
+}
+
+.shopBanner .count {
+  margin-left: auto;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.shopBanner.anyShop {
+  color: var(--primary-color);
+  background: transparent;
+  border: 2px dashed var(--primary-color);
+  box-shadow: none;
+}
+
+.shopBanner.anyShop .count {
+  color: rgba(45, 60, 89, 0.6);
+}
+
+/* Category headings sit one step smaller inside a shop. */
+.shopSection .CategoryGroup__heading {
+  font-size: 1.2rem;
+}
+
+/* ── ProfileScreen.module.css (option B): settings rows ───────────────────────────────── */
+.settingsRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  color: var(--primary-color);
+  background: none;
+  border: none;
+  border-bottom: 2px solid var(--primary-color);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.settingsRow:last-child {
+  border-bottom: none;
+}
+
+.settingsRow .ui-icon {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+}
+
+.settingsRow .text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settingsRow strong {
+  font-size: 1.1rem;
+}
+
+.settingsRow small {
+  font-size: 0.9rem;
+  color: rgba(45, 60, 89, 0.7);
+}
+
+/* For a chip near the right edge: the menu opens leftwards so it stays on screen. */
+.menu.alignEnd {
+  right: 0;
+  left: auto;
+}

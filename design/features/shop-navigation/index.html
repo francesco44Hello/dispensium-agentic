@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop navigation designs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/app/globals.css">
+  <style>
+    :root { --font-balsamiq: "Balsamiq Sans"; }
+    .page { max-width: 1400px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { margin: 0 0 8px; font-size: 2.2rem; font-weight: var(--font-weight-brand); }
+    .intro { max-width: 760px; margin: 0 0 32px; font-size: 1.1rem; line-height: 1.5; }
+    h2 { margin: 40px 0 16px; font-size: 1.5rem; font-weight: var(--font-weight-brand); }
+    .grid { display: flex; flex-wrap: wrap; gap: 28px; }
+    figure { display: flex; flex-direction: column; gap: 10px; width: 290px; margin: 0; }
+    .frame {
+      width: 290px; height: 629px; overflow: hidden;
+      border: 3px solid var(--primary-color); border-radius: 28px;
+      box-shadow: 0 12px 28px rgba(45, 60, 89, 0.3); background: var(--surface);
+    }
+    .frame iframe { width: 415px; height: 900px; border: 0; transform: scale(0.6988); transform-origin: 0 0; }
+    figcaption strong { display: block; font-size: 1.1rem; }
+    figcaption { font-size: 0.98rem; line-height: 1.4; }
+    figcaption a { color: var(--primary-color); }
+    .tag {
+      display: inline-block; margin-bottom: 4px; padding: 2px 10px; font-size: 0.85rem; font-weight: var(--font-weight-brand);
+      color: var(--secondary-color); background: var(--primary-color); border-radius: 12px;
+    }
+    .tag.alt { color: var(--primary-color); background: transparent; border: 2px dashed var(--primary-color); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Get to the shop you are in</h1>
+    <p class="intro">
+      The problem: in <em>By shop</em>, a big Conad section (20 items) pushes Casa del Detersivo (5 items) far down, and you go to
+      Casa del Detersivo first. Three ways to fix it, all built from the app's real styles. They can be combined:
+      <strong>A + C is the recommendation</strong>.
+    </p>
+
+    <h2>Option A: fold a shop away (recommended)</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="01-collapse-shops.html" title="Collapse shops" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">A · Fold</span><strong>Tap a shop banner to hide its items</strong>
+          The banner stays with its count; the items are not rendered. Tap again to open. Open shops show "4 of 5 left".
+          Exactly what you described. <a href="01-collapse-shops.html">Open</a></figcaption>
+      </figure>
+    </div>
+
+    <h2>Option B: one shop at a time</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="02-shop-tabs.html" title="Shop tabs" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">B · Tabs</span><strong>Pick the shop you are in</strong>
+          A row of shop chips with counts (scrolls sideways), plus <em>All</em>. The list shows only that shop, and a
+          "Next: Conad" link at the end. Cleanest in the shop, but other shops are out of sight. <a href="02-shop-tabs.html">Open</a></figcaption>
+      </figure>
+    </div>
+
+    <h2>Option C: your route (pairs with A)</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="03-my-shop-order.html" title="My shop order" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">C · List</span><strong>Shops in the order you visit them</strong>
+          Casa del Detersivo comes first because that is your route. Personal, like the category order. <a href="03-my-shop-order.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="04-my-shop-order-sheet.html" title="Your route setting" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">C · Setting</span><strong>"Your route" in the Shops tab</strong>
+          Same drag handle and arrows as the category order. The shared shop list stays below, unchanged. <a href="04-my-shop-order-sheet.html">Open</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</body>
+</html>

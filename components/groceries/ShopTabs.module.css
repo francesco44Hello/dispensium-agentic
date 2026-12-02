@@ -1,0 +1,78 @@
+/* Sticky so the shop can be changed from anywhere in a long list. Scrolls sideways when the shops do not fit. */
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 6px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+/* Marks the row's resting place; when it scrolls off the top, the row is pinned. */
+.sentinel {
+  height: 0;
+}
+
+/* Pinned: a frosted lilac band, so items scrolling underneath blur away instead of showing between the chips. */
+.stuck {
+  background: color-mix(in srgb, var(--surface-tint) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 8px 16px rgba(45, 60, 89, 0.12);
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px 0 12px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: var(--surface-tint);
+  border: 2px solid var(--primary-color);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.tabs svg {
+  flex-shrink: 0;
+  font-size: 1.2rem;
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.count {
+  min-width: 26px;
+  padding: 2px 8px;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--primary-color);
+  background: var(--muted);
+  border-radius: 12px;
+}
+
+.done {
+  background: var(--primary-button);
+}
