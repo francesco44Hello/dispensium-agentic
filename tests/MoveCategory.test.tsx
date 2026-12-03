@@ -86,6 +86,20 @@ describe('moving an item to another category', () => {
     expect(learned()).toEqual({ fairy: 'household' });
   });
 
+  it('shows the new category icon in the toast', async () => {
+    await setup(['Fairy']);
+    fireEvent.click(within(await openChoose('Fairy')).getByRole('button', { name: /^household/ }));
+    const toast = await screen.findByRole('status');
+    expect(toast.querySelector('use')?.getAttribute('href')).toBe('/icons/sprite.svg#cat-household');
+  });
+
+  it('moves focus to Undo after a move, because the opener leaves the list', async () => {
+    await setup(['Fairy']);
+    fireEvent.click(within(await openChoose('Fairy')).getByRole('button', { name: /^household/ }));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(document.activeElement).toBe(undo));
+  });
+
   it('Undo puts the item back and forgets the name', async () => {
     const { learned } = await setup(['Fairy']);
     fireEvent.click(within(await openChoose('Fairy')).getByRole('button', { name: /^household/ }));

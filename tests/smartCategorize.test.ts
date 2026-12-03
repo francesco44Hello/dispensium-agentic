@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { getCategory, itemKey } from '../utils/categorize';
 import { cleanLearnedCategories, MAX_LEARNED_KEY_LENGTH } from '../utils/learnedCategories';
 import { defaultCategoryMap } from '../constants/categories';
@@ -31,6 +31,18 @@ describe('getCategory with words the household taught it', () => {
 
   it('tolerates a typo in a learned word', () => {
     expect(getCategory('nutela', {}, { nutella: 'snacks' })).toBe('snacks');
+  });
+
+  it('does not add learned names to the shared word cache', () => {
+    // The first call caches the built-in keywords; after that, a learned name must not need a cache write.
+    getCategory('warm up', defaultCategoryMap);
+    const set = vi.spyOn(Map.prototype, 'set');
+    try {
+      getCategory('zqx item', defaultCategoryMap, { zqxlearned: 'household' });
+      expect(set).not.toHaveBeenCalled();
+    } finally {
+      set.mockRestore();
+    }
   });
 
   it('behaves as before when nothing was learned', () => {
@@ -124,6 +136,11 @@ describe('cleanLearnedCategories', () => {
     expect(cleanLearnedCategories(null)).toEqual({});
     expect(cleanLearnedCategories('fairy')).toEqual({});
     expect(cleanLearnedCategories(['fairy'])).toEqual({});
+  });
+
+  it('drops names that are not in their normalised form', () => {
+    const raw = { Fairy: 'household', ' fairy': 'household', 'a<b': 'pantry', fairy: 'household' };
+    expect(cleanLearnedCategories(raw)).toEqual({ fairy: 'household' });
   });
 
   it('keeps names that point at a known category', () => {

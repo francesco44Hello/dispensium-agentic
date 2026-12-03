@@ -40,11 +40,11 @@ Learned names also work as **phrases inside a longer name**, like keywords do: l
 
 - This is one document, the same pattern as `shopAssignments`. One `onSnapshot` gives the whole household's vocabulary, which the matcher needs in memory anyway.
 - Writes use `setDoc(…, { map: { [name]: category } }, { merge: true })`, and Undo uses `deleteField()`. Two people saving different words at the same moment do not overwrite each other.
-- **Size:** 1,000 entries of about 40 bytes is around 40 KB, far below Firestore's 1 MB document limit. Rules cap the map at 2,000 entries.
+- **Size:** 1,000 entries of about 40 bytes is around 40 KB, far below Firestore's 1 MB document limit. Rules cap the map at 600 entries: even at Firestore's 1,500-byte maximum field name, 600 names stay under the 1 MiB document limit (security review, 2026-12-03).
 - **Rules** (in the existing `configuration/{doc}` block):
   - `doc == 'itemCategories' && isMember(hid)`
   - `keys().hasOnly(['map'])`
-  - `map is map`, `map.size() <= 2000`
+  - `map is map`, `map.size() <= 600`
   - `map.values().hasOnly([11 category keys])`
   - No delete.
   - Each change comes with tests in `tests/rules/`.

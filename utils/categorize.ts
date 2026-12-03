@@ -17,15 +17,19 @@ function sameWord(itemWord: string, keywordWord: string): boolean {
   return itemWord === keywordWord || itemWord === `${keywordWord}s` || itemWord === `${keywordWord}es`;
 }
 
+// Generated plurals that are never used, because the word is also an English word: the plural of 'mora' is 'more'.
+const NEVER_PLURALS: ReadonlySet<string> = new Set(['more']);
+
 // Italian plurals change the ending, so they are generated from the singular keyword.
 // '-ca'/'-ga' only take '-che'/'-ghe', so 'pesca' (peach) never becomes 'pesce' (fish).
 function italianPlurals(word: string): string[] {
   const stem = word.slice(0, -1);
-  if (word.endsWith('ca') || word.endsWith('ga')) return [`${stem}he`];
-  if (word.endsWith('co') || word.endsWith('go')) return [`${stem}hi`, `${stem}i`];
-  if (word.endsWith('o') || word.endsWith('e')) return [`${stem}i`];
-  if (word.endsWith('a')) return [`${stem}e`];
-  return [];
+  let plurals: string[] = [];
+  if (word.endsWith('ca') || word.endsWith('ga')) plurals = [`${stem}he`];
+  else if (word.endsWith('co') || word.endsWith('go')) plurals = [`${stem}hi`, `${stem}i`];
+  else if (word.endsWith('o') || word.endsWith('e')) plurals = [`${stem}i`];
+  else if (word.endsWith('a')) plurals = [`${stem}e`];
+  return plurals.filter((plural) => !NEVER_PLURALS.has(plural));
 }
 
 function samePluralWord(itemWord: string, keywordWord: string): boolean {
@@ -142,7 +146,8 @@ export function itemKey(name: string): string {
 // Only whole words match, so 'pesce' (fish) never files 'pesca' (peach), and 'mela' (apple) never files 'melanzane'.
 export function getCategory(itemName: string, map: CategoryMap, learned: LearnedCategories = {}): string {
   const itemWords = wordsOf(fold(itemName));
-  const learnedCandidates = Object.entries(learned).map(([name, category]) => ({ category, words: keywordWordsOf(name) }));
+  // Learned names are shared data, so their words are computed here and never written to the cache.
+  const learnedCandidates = Object.entries(learned).map(([name, category]) => ({ category, words: wordsOf(fold(name)) }));
   const builtIn = mapCandidates(map);
 
   return (

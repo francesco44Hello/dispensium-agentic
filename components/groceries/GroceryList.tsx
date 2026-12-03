@@ -25,6 +25,8 @@ import type { GroceryItem } from '../../types/grocery';
 import { CategoryGroup } from './CategoryGroup';
 import { CategoryOrderList } from './CategoryOrderList';
 import { CustomizeSheet } from './CustomizeSheet';
+import { CATEGORY_ICONS } from './categoryIcons';
+import { AppIcon } from '../icons/AppIcon';
 import { MoveCategorySheet } from './MoveCategorySheet';
 import { GroceryInput } from './GroceryInput';
 import { ShopSection } from './ShopSection';
@@ -51,7 +53,7 @@ const SHOP_ERROR_KEYS: Record<ShopErrorCode, MessageKey> = {
 type Tab = 'order' | 'shops';
 
 // One toast at a time: where a new item went, or a move with its Undo.
-type Toast = { kind: 'added'; shop: string } | { kind: 'moved'; text: string; undo: MoveUndo };
+type Toast = { kind: 'added'; shop: string } | { kind: 'moved'; text: string; category: string; undo: MoveUndo };
 
 type GroceryListProps = {
   householdId: string;
@@ -91,12 +93,18 @@ export function GroceryList({
   const [moving, setMoving] = useState<GroceryItem | null>(null);
   const moveOpenerRef = useRef<HTMLElement | null>(null);
   const closeMove = useCallback(() => setMoving(null), []);
+  const undoRef = useRef<HTMLButtonElement>(null);
   const { t } = useLocale();
 
   useEffect(() => {
     if (toast === null) return;
     const timer = window.setTimeout(() => setToast(null), toast.kind === 'moved' ? 6000 : 4000);
     return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // The opener of the move sheet leaves the list when its item changes group, so focus goes to Undo instead.
+  useEffect(() => {
+    if (toast?.kind === 'moved') undoRef.current?.focus();
   }, [toast]);
 
   if (items === null) {
@@ -144,13 +152,16 @@ export function GroceryList({
     const undo = await moveItem(item, category, remember);
     if (undo === null) return;
     const params = { name: item.name, category: translateStored(category, CATEGORY_KEYS, t) };
-    setToast({ kind: 'moved', text: t(undo.key === null ? 'move.moved' : 'move.remembered', params), undo });
+    setToast({ kind: 'moved', text: t(undo.key === null ? 'move.moved' : 'move.remembered', params), category, undo });
   };
 
   const undoLastMove = (undo: MoveUndo) => {
     setToast(null);
     void undoMove(undo);
   };
+
+  // Other has no icon, so a move to Other shows the text alone.
+  const movedIcon = toast?.kind === 'moved' ? CATEGORY_ICONS[toast.category] : undefined;
 
   const tabId = (name: Tab) => `${tabsId}-${name}`;
   const panelId = `${tabsId}-panel`;
@@ -251,8 +262,9 @@ export function GroceryList({
 
       {toast?.kind === 'moved' && (
         <p role="status" className={styles.addedToast}>
+          {movedIcon && <AppIcon name={movedIcon} />}
           {toast.text}
-          <button type="button" className={styles.toastUndo} onClick={() => undoLastMove(toast.undo)}>
+          <button ref={undoRef} type="button" className={styles.toastUndo} onClick={() => undoLastMove(toast.undo)}>
             {t('move.undo')}
           </button>
         </p>

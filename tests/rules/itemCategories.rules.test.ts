@@ -10,7 +10,8 @@ import { deleteDoc, deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase
 
 // Runs against the Firestore emulator: `npm run test:rules` (needs Java).
 // configuration/itemCategories holds the names a household taught the app: { map: { name: categoryKey } }.
-// Any member reads and edits it; values must be one of the 11 category keys; at most 2,000 names.
+// Any member reads and edits it; values must be one of the 11 category keys; at most 600 names, so the doc stays
+// under Firestore's 1 MiB limit even with the longest field names (1,500 bytes).
 
 const HID = 'hh-1';
 
@@ -93,10 +94,10 @@ describe('configuration/itemCategories', () => {
     await assertFails(setDoc(learned('alice'), { map: 'household' }));
   });
 
-  it('caps the map at 2,000 names', async () => {
+  it('caps the map at 600 names', async () => {
     const names = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`n${i}`, 'pantry']));
-    await assertSucceeds(setDoc(learned('alice'), { map: names(2000) }));
-    await assertFails(setDoc(learned('alice'), { map: { ...names(2000), extra: 'pantry' } }));
+    await assertSucceeds(setDoc(learned('alice'), { map: names(600) }));
+    await assertFails(setDoc(learned('alice'), { map: { ...names(600), extra: 'pantry' } }));
   });
 
   it('cannot be deleted', async () => {

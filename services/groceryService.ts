@@ -53,6 +53,9 @@ const KNOWN_CATEGORIES: ReadonlySet<string> = new Set(DEFAULT_CATEGORY_ORDER);
 
 const MAX_NAME_LENGTH = 100;
 
+// Firestore reserves field names like __name__; a remembered name must never match one.
+const RESERVED_FIELD_NAME = /^__.*__$/;
+
 // sanitizeInput strips blocked characters but does not trim, so both steps are needed.
 function cleanText(raw: string): string {
   return sanitizeInput(raw).trim();
@@ -111,7 +114,8 @@ export function createGroceryService(backend: GroceryBackend) {
     },
 
     // Moves the item. With remember on, the household learns its name, and other unticked items with the
-    // same name move too. A name over 60 characters, or a new name once 2,000 are remembered, only moves.
+    // same name move too. A name over 60 characters, a reserved (__name__) name, or a new name once 600 are
+    // remembered, only moves. The learned name is written first, so a failed write moves nothing.
     async moveItem(
       householdId: string,
       item: GroceryItem,
@@ -126,17 +130,19 @@ export function createGroceryService(backend: GroceryBackend) {
         remember &&
         key.length > 0 &&
         key.length <= MAX_LEARNED_KEY_LENGTH &&
-        (key in learned || Object.keys(learned).length < MAX_LEARNED_NAMES);
+        !RESERVED_FIELD_NAME.test(key) &&
+        (Object.hasOwn(learned, key) || Object.keys(learned).length < MAX_LEARNED_NAMES);
+      // The tapped item always moves, even when it is not in items.
       const targets = canRemember
-        ? items.filter((other) => other.id === item.id || (!other.completed && itemKey(other.name) === key))
+        ? [item, ...items.filter((other) => other.id !== item.id && !other.completed && itemKey(other.name) === key)]
         : [item];
       const moved = targets.filter((target) => target.category !== category);
-      await Promise.all(moved.map((target) => backend.setCategory(householdId, target.id, category)));
       if (canRemember) await backend.setLearnedCategory(householdId, key, category);
+      await Promise.all(moved.map((target) => backend.setCategory(householdId, target.id, category)));
       return {
         items: moved.map((target) => ({ id: target.id, category: target.category })),
         key: canRemember ? key : null,
-        previous: canRemember ? (learned[key] ?? null) : null,
+        previous: canRemember && Object.hasOwn(learned, key) ? (learned[key] ?? null) : null,
       };
     },
 

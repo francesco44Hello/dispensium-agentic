@@ -255,7 +255,7 @@ describe('exact matching', () => {
     expect(getCategory(item, defaultCategoryMap)).toBe(category);
   });
 
-  // Since 2026-12-03 a word one or two letters off is filed when only one category is that close.
+  // A word one or two letters off is filed when only one category is that close.
   it.each([
     ['appel', 'fruits'],
     ['gorgonzolla', 'dairy'],
@@ -335,8 +335,8 @@ describe('English and Italian grocery dictionary', () => {
     ['gift wrap', 'household'],
     ['butternut squash', 'vegetables'],
     ['orange squash', 'drinks'],
-    // 'more' is the Italian plural of 'mora' (blackberry); English 'more' is not a grocery item on its own
-    ['more', 'fruits'],
+    // 'more' is an English word; the generated plural of 'mora' is excluded
+    ['more', 'other'],
   ])('files %j under %s', (item, category) => {
     expect(getCategory(item, defaultCategoryMap)).toBe(category);
   });

@@ -245,12 +245,13 @@ service cloud.firestore {
           && validAssignments();
 
         // configuration/itemCategories holds the names the household taught the app: { map: { name: categoryKey } }.
-        // Any member edits it. Every value must be a known category key, and the map holds at most 2,000 names.
-        // Rules cannot loop over map keys, so the 60-character name limit is enforced by the client only.
+        // Any member edits it. Every value must be a known category key. Rules cannot check key length (the client
+        // caps names at 60 characters), so the map is capped at 600 names: even at Firestore's 1,500-byte maximum
+        // field name, 600 names stay under the 1 MiB document limit, so no member can make the doc unwritable.
         function validLearned() {
           return request.resource.data.keys().hasOnly(['map'])
             && request.resource.data.map is map
-            && request.resource.data.map.size() <= 2000
+            && request.resource.data.map.size() <= 600
             && request.resource.data.map.values().hasOnly([
               'fruits', 'vegetables', 'dairy', 'meat', 'fish', 'bakery', 'pantry', 'snacks', 'drinks', 'household', 'other'
             ]);
