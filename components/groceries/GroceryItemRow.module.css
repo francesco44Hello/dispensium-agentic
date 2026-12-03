@@ -39,13 +39,12 @@
   text-decoration: line-through;
 }
 
-/* A row with a move button: the 44px button sets the height, so the row keeps its usual height. */
+/* A row with a move button keeps the usual 16px padding; the 44px button overhangs it (negative margins),
+   so the row stays the same height as before. */
 .withAction {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-top: 6px;
-  padding-bottom: 6px;
 }
 
 .withAction .label {
@@ -60,6 +59,7 @@
   align-items: center;
   gap: 2px;
   height: 44px;
+  margin: -10px 0;
   padding: 0 8px 0 14px;
   font-family: inherit;
   font-size: 0.95rem;
@@ -83,7 +83,7 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  margin-right: -10px;
+  margin: -10px -10px -10px 0;
   padding: 0;
   font-size: 1.4rem;
   color: var(--primary-color);
