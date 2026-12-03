@@ -9,11 +9,13 @@ type Props = {
   onClose: () => void;
   // The control that opened the sheet. Focus goes back to it on close.
   opener: RefObject<HTMLElement | null>;
+  // Defaults to "Customize your list"; the move sheet passes its own.
+  title?: ReactNode;
   // Tab bar under the title, and the one-line hint for the open tab with its icon.
   tabs?: ReactNode;
-  hint: string;
-  hintIcon: 'person' | 'group';
-  footer: ReactNode;
+  hint?: string;
+  hintIcon?: 'person' | 'group';
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -22,7 +24,7 @@ const FOCUSABLE =
 
 // Bottom sheet over the list. Escape, the close button and the scrim all close it.
 // Focus starts on the close button, stays inside the sheet while it is open, and goes back to the opener on close.
-export function CustomizeSheet({ onClose, opener, tabs, hint, hintIcon, footer, children }: Props) {
+export function CustomizeSheet({ onClose, opener, title, tabs, hint, hintIcon, footer, children }: Props) {
   const { t } = useLocale();
   const HintIcon = hintIcon === 'group' ? MdGroups : MdPerson;
   const titleId = useId();
@@ -69,19 +71,21 @@ export function CustomizeSheet({ onClose, opener, tabs, hint, hintIcon, footer, 
         <div className={styles.grabber} aria-hidden="true" />
         <div className={styles.header}>
           <h2 className={styles.title} id={titleId}>
-            {t('customize.title')}
+            {title ?? t('customize.title')}
           </h2>
           <button ref={closeRef} type="button" className={styles.close} aria-label={t('customize.close')} onClick={onClose}>
             <MdClose aria-hidden="true" />
           </button>
         </div>
         {tabs}
-        <p className={styles.hint}>
-          <HintIcon aria-hidden="true" />
-          {hint}
-        </p>
+        {hint && (
+          <p className={styles.hint}>
+            <HintIcon aria-hidden="true" />
+            {hint}
+          </p>
+        )}
         {children}
-        <div className={styles.footer}>{footer}</div>
+        {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </>
   );

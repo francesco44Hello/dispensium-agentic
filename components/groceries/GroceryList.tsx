@@ -20,21 +20,24 @@ import {
 } from '../../services/dataClient';
 import type { PreferenceService } from '../../services/preferenceService';
 import type { ShopErrorCode, ShopService } from '../../services/shopService';
-import type { GroceryErrorCode, GroceryService } from '../../services/groceryService';
+import type { GroceryErrorCode, GroceryService, MoveUndo } from '../../services/groceryService';
+import type { GroceryItem } from '../../types/grocery';
 import { CategoryGroup } from './CategoryGroup';
 import { CategoryOrderList } from './CategoryOrderList';
 import { CustomizeSheet } from './CustomizeSheet';
+import { MoveCategorySheet } from './MoveCategorySheet';
 import { GroceryInput } from './GroceryInput';
 import { ShopSection } from './ShopSection';
 import { ShopTabs, shopTabId } from './ShopTabs';
 import { ShopsPanel } from './ShopsPanel';
 import { useLocale } from '../i18n/LocaleProvider';
-import type { MessageKey } from '../../i18n/messages';
+import { CATEGORY_KEYS, translateStored, type MessageKey } from '../../i18n/messages';
 import styles from './GroceryList.module.css';
 import segmented from './Segmented.module.css';
 
 const ERROR_KEYS: Record<GroceryErrorCode, MessageKey> = {
   'invalid-name': 'grocery.error.invalidName',
+  'invalid-category': 'error.unknown',
   'not-found': 'grocery.error.notFound',
   unknown: 'error.unknown',
 };
@@ -46,6 +49,9 @@ const SHOP_ERROR_KEYS: Record<ShopErrorCode, MessageKey> = {
 };
 
 type Tab = 'order' | 'shops';
+
+// One toast at a time: where a new item went, or a move with its Undo.
+type Toast = { kind: 'added'; shop: string } | { kind: 'moved'; text: string; undo: MoveUndo };
 
 type GroceryListProps = {
   householdId: string;
@@ -62,7 +68,11 @@ export function GroceryList({
   preferences = defaultPreferences,
   shops: shopService = defaultShops,
 }: GroceryListProps) {
-  const { items, categoryMap, error, addItem, setCompleted, clearCompleted } = useGroceries(householdId, uid, service);
+  const { items, categoryMap, learned, error, addItem, setCompleted, clearCompleted, moveItem, undoMove } = useGroceries(
+    householdId,
+    uid,
+    service,
+  );
   const categoryOrder = useCategoryOrder(uid, preferences);
   const shops = useShops(householdId, shopService);
   const listView = useListView(uid, preferences);
@@ -75,15 +85,19 @@ export function GroceryList({
   const closeCustomize = useCallback(() => setCustomizing(false), []);
   const [savedShopTab, selectShopTab] = useSelectedShopTab(householdId);
   const shopPanelId = useId();
-  // "Added to Conad": the shop a new item went to, shown for a few seconds. A new object per add restarts the timer.
-  const [addedTo, setAddedTo] = useState<{ shop: string } | null>(null);
+  // Shown for a few seconds (longer when it has Undo). A new object per add or move restarts the timer.
+  const [toast, setToast] = useState<Toast | null>(null);
+  // The item whose "Where does it go?" sheet is open, and the button that opened it (focus goes back there).
+  const [moving, setMoving] = useState<GroceryItem | null>(null);
+  const moveOpenerRef = useRef<HTMLElement | null>(null);
+  const closeMove = useCallback(() => setMoving(null), []);
   const { t } = useLocale();
 
   useEffect(() => {
-    if (addedTo === null) return;
-    const timer = window.setTimeout(() => setAddedTo(null), 4000);
+    if (toast === null) return;
+    const timer = window.setTimeout(() => setToast(null), toast.kind === 'moved' ? 6000 : 4000);
     return () => window.clearTimeout(timer);
-  }, [addedTo]);
+  }, [toast]);
 
   if (items === null) {
     return (
@@ -107,15 +121,35 @@ export function GroceryList({
   const add = async (name: string) => {
     if (!(await addItem(name)) || !byShop || shopTab === ALL_TAB) return;
     // Same cleaning as groceryService, so the shop predicted is the one the stored name lands in.
-    const category = getCategory(sanitizeInput(name).trim(), mergeCategoryMaps(defaultCategoryMap, categoryMap));
+    const category = getCategory(sanitizeInput(name).trim(), mergeCategoryMaps(defaultCategoryMap, categoryMap), learned);
     const target = shopTabForCategory(category, shops.assignments, shops.shops);
     if (target === shopTab) return;
-    setAddedTo({ shop: shops.shops.find((shop) => shopTabKey(shop.id) === target)?.name ?? t('shops.any') });
+    setToast({ kind: 'added', shop: shops.shops.find((shop) => shopTabKey(shop.id) === target)?.name ?? t('shops.any') });
   };
 
   const goToShop = (key: string) => {
     selectShopTab(key);
-    setAddedTo(null);
+    setToast(null);
+  };
+
+  const openMove = (item: GroceryItem, opener: HTMLButtonElement) => {
+    moveOpenerRef.current = opener;
+    setMoving(item);
+  };
+
+  const pickCategory = async (category: string, remember: boolean) => {
+    if (moving === null) return;
+    const item = moving;
+    setMoving(null);
+    const undo = await moveItem(item, category, remember);
+    if (undo === null) return;
+    const params = { name: item.name, category: translateStored(category, CATEGORY_KEYS, t) };
+    setToast({ kind: 'moved', text: t(undo.key === null ? 'move.moved' : 'move.remembered', params), undo });
+  };
+
+  const undoLastMove = (undo: MoveUndo) => {
+    setToast(null);
+    void undoMove(undo);
   };
 
   const tabId = (name: Tab) => `${tabsId}-${name}`;
@@ -182,13 +216,19 @@ export function GroceryList({
             {shopTab === ALL_TAB ? (
               <div className={styles.shopSections}>
                 {(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
-                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} />
+                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} onMove={openMove} />
                 ))}
               </div>
             ) : (
               <div className={styles.groups}>
                 {shownShop?.sections.flatMap((section) => section.groups).map((group) => (
-                  <CategoryGroup key={group.category} category={group.category} items={group.items} onToggle={setCompleted} />
+                  <CategoryGroup
+                    key={group.category}
+                    category={group.category}
+                    items={group.items}
+                    onToggle={setCompleted}
+                    onMove={openMove}
+                  />
                 ))}
               </div>
             )}
@@ -202,10 +242,19 @@ export function GroceryList({
         </>
       )}
 
-      {addedTo !== null && (
+      {toast?.kind === 'added' && (
         <p role="status" className={styles.addedToast}>
           <MdStorefront aria-hidden="true" />
-          {t('shopTabs.added', { shop: addedTo.shop })}
+          {t('shopTabs.added', { shop: toast.shop })}
+        </p>
+      )}
+
+      {toast?.kind === 'moved' && (
+        <p role="status" className={styles.addedToast}>
+          {toast.text}
+          <button type="button" className={styles.toastUndo} onClick={() => undoLastMove(toast.undo)}>
+            {t('move.undo')}
+          </button>
         </p>
       )}
 
@@ -217,6 +266,7 @@ export function GroceryList({
               category={group.category}
               items={group.items}
               onToggle={setCompleted}
+              onMove={openMove}
             />
           ))}
         </div>
@@ -227,6 +277,17 @@ export function GroceryList({
           {t('grocery.completed')}
         </button>
       </div>
+
+      {moving !== null && (
+        <MoveCategorySheet
+          item={moving}
+          shops={shops.shops}
+          assignments={shops.assignments}
+          opener={moveOpenerRef}
+          onClose={closeMove}
+          onPick={(category, remember) => void pickCategory(category, remember)}
+        />
+      )}
 
       {customizing && (
         <CustomizeSheet

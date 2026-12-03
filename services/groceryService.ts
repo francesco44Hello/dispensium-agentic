@@ -1,11 +1,12 @@
 import { sanitizeInput } from '../utils/sanitizeInput';
-import { getCategory, mergeCategoryMaps } from '../utils/categorize';
-import { defaultCategoryMap } from '../constants/categories';
-import type { CategoryMap } from '../types/category';
+import { getCategory, itemKey, mergeCategoryMaps } from '../utils/categorize';
+import { cleanLearnedCategories, MAX_LEARNED_KEY_LENGTH, MAX_LEARNED_NAMES } from '../utils/learnedCategories';
+import { DEFAULT_CATEGORY_ORDER, defaultCategoryMap } from '../constants/categories';
+import type { CategoryMap, LearnedCategories } from '../types/category';
 import type { GroceryItem } from '../types/grocery';
 import type { Unsubscribe } from '../types/subscription';
 
-export type GroceryErrorCode = 'invalid-name' | 'not-found' | 'unknown';
+export type GroceryErrorCode = 'invalid-name' | 'invalid-category' | 'not-found' | 'unknown';
 
 export class GroceryError extends Error {
   code: GroceryErrorCode;
@@ -32,7 +33,23 @@ export interface GroceryBackend {
   deleteCompleted(householdId: string): Promise<void>;
   subscribeToGroceries(householdId: string, listener: (items: GroceryItem[]) => void): Unsubscribe;
   subscribeToCategoryMap(householdId: string, listener: (map: CategoryMap) => void): Unsubscribe;
+  setCategory(householdId: string, id: string, category: string): Promise<void>;
+  // Names the household taught the app (configuration/itemCategories). Raw: the service cleans what it reads.
+  getLearnedCategories(householdId: string): Promise<unknown>;
+  subscribeToLearnedCategories(householdId: string, listener: (raw: unknown) => void): Unsubscribe;
+  // null forgets the name.
+  setLearnedCategory(householdId: string, name: string, category: string | null): Promise<void>;
 }
+
+// What moveItem changed, so undoMove can put it back.
+export interface MoveUndo {
+  items: { id: string; category: string }[];
+  // The remembered name this move wrote (null when nothing was remembered), and its category before.
+  key: string | null;
+  previous: string | null;
+}
+
+const KNOWN_CATEGORIES: ReadonlySet<string> = new Set(DEFAULT_CATEGORY_ORDER);
 
 const MAX_NAME_LENGTH = 100;
 
@@ -49,8 +66,11 @@ function cleanName(raw: string): string {
 
 export function createGroceryService(backend: GroceryBackend) {
   async function categoryFor(householdId: string, name: string): Promise<string> {
-    const map = mergeCategoryMaps(defaultCategoryMap, await backend.getCategoryMap(householdId));
-    return getCategory(name, map);
+    const [stored, learned] = await Promise.all([
+      backend.getCategoryMap(householdId),
+      backend.getLearnedCategories(householdId),
+    ]);
+    return getCategory(name, mergeCategoryMaps(defaultCategoryMap, stored), cleanLearnedCategories(learned));
   }
 
   return {
@@ -84,6 +104,45 @@ export function createGroceryService(backend: GroceryBackend) {
 
     subscribeToCategoryMap(householdId: string, listener: (map: CategoryMap) => void): Unsubscribe {
       return backend.subscribeToCategoryMap(householdId, listener);
+    },
+
+    subscribeToLearnedCategories(householdId: string, listener: (learned: LearnedCategories) => void): Unsubscribe {
+      return backend.subscribeToLearnedCategories(householdId, (raw) => listener(cleanLearnedCategories(raw)));
+    },
+
+    // Moves the item. With remember on, the household learns its name, and other unticked items with the
+    // same name move too. A name over 60 characters, or a new name once 2,000 are remembered, only moves.
+    async moveItem(
+      householdId: string,
+      item: GroceryItem,
+      category: string,
+      remember: boolean,
+      items: GroceryItem[],
+      learned: LearnedCategories,
+    ): Promise<MoveUndo> {
+      if (!KNOWN_CATEGORIES.has(category)) throw new GroceryError('invalid-category');
+      const key = itemKey(cleanText(item.name));
+      const canRemember =
+        remember &&
+        key.length > 0 &&
+        key.length <= MAX_LEARNED_KEY_LENGTH &&
+        (key in learned || Object.keys(learned).length < MAX_LEARNED_NAMES);
+      const targets = canRemember
+        ? items.filter((other) => other.id === item.id || (!other.completed && itemKey(other.name) === key))
+        : [item];
+      const moved = targets.filter((target) => target.category !== category);
+      await Promise.all(moved.map((target) => backend.setCategory(householdId, target.id, category)));
+      if (canRemember) await backend.setLearnedCategory(householdId, key, category);
+      return {
+        items: moved.map((target) => ({ id: target.id, category: target.category })),
+        key: canRemember ? key : null,
+        previous: canRemember ? (learned[key] ?? null) : null,
+      };
+    },
+
+    async undoMove(householdId: string, undo: MoveUndo): Promise<void> {
+      await Promise.all(undo.items.map((moved) => backend.setCategory(householdId, moved.id, moved.category)));
+      if (undo.key !== null) await backend.setLearnedCategory(householdId, undo.key, undo.previous);
     },
   };
 }

@@ -148,10 +148,11 @@ describe('categories for an older household', () => {
     expect(itemsOf(backend)[0].category).toBe('dairy');
   });
 
-  it('files an accented item under its category, and a misspelt one under other', async () => {
+  it('files an accented item and a misspelt one under their categories, and an unknown one under other', async () => {
     const { backend, service } = setup();
     await service.addItem(HID, 'alice', 'Gorgonzolla');
     await service.addItem(HID, 'alice', 'Limón');
-    expect(itemsOf(backend).map((item) => item.category)).toEqual(['other', 'fruits']);
+    await service.addItem(HID, 'alice', 'Unobtainium');
+    expect(itemsOf(backend).map((item) => item.category)).toEqual(['dairy', 'fruits', 'other']);
   });
 });

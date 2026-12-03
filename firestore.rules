@@ -243,6 +243,23 @@ service cloud.firestore {
           && doc == 'shopAssignments'
           && isMember(hid)
           && validAssignments();
+
+        // configuration/itemCategories holds the names the household taught the app: { map: { name: categoryKey } }.
+        // Any member edits it. Every value must be a known category key, and the map holds at most 2,000 names.
+        // Rules cannot loop over map keys, so the 60-character name limit is enforced by the client only.
+        function validLearned() {
+          return request.resource.data.keys().hasOnly(['map'])
+            && request.resource.data.map is map
+            && request.resource.data.map.size() <= 2000
+            && request.resource.data.map.values().hasOnly([
+              'fruits', 'vegetables', 'dairy', 'meat', 'fish', 'bakery', 'pantry', 'snacks', 'drinks', 'household', 'other'
+            ]);
+        }
+
+        allow create, update: if signedIn()
+          && doc == 'itemCategories'
+          && isMember(hid)
+          && validLearned();
         allow delete: if false;
       }
     }

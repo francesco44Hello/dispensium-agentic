@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { defaultCategoryMap } from '../constants/categories';
-import { GroceryError, type GroceryErrorCode, type GroceryService } from '../services/groceryService';
-import type { CategoryMap } from '../types/category';
+import { GroceryError, type GroceryErrorCode, type GroceryService, type MoveUndo } from '../services/groceryService';
+import type { CategoryMap, LearnedCategories } from '../types/category';
 import type { GroceryItem } from '../types/grocery';
 
 type Snapshot = {
@@ -16,6 +16,8 @@ type Snapshot = {
 export function useGroceries(householdId: string, uid: string, service: GroceryService) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<GroceryErrorCode | null>(null);
+  // Names the household taught the app, keyed by household like the items.
+  const [learned, setLearned] = useState<{ householdId: string; map: LearnedCategories } | null>(null);
 
   useEffect(() => {
     const offItems = service.subscribeToGroceries(householdId, (items) =>
@@ -32,9 +34,11 @@ export function useGroceries(householdId: string, uid: string, service: GroceryS
         categoryMap,
       })),
     );
+    const offLearned = service.subscribeToLearnedCategories(householdId, (map) => setLearned({ householdId, map }));
     return () => {
       offItems();
       offMap();
+      offLearned();
     };
   }, [householdId, service]);
 
@@ -51,13 +55,28 @@ export function useGroceries(householdId: string, uid: string, service: GroceryS
   }, []);
 
   const current = snapshot?.householdId === householdId ? snapshot : null;
+  const learnedMap = learned?.householdId === householdId ? learned.map : {};
+
+  // Resolves to what Undo needs, or null when the move failed (the error is shown).
+  const moveItem = async (item: GroceryItem, category: string, remember: boolean): Promise<MoveUndo | null> => {
+    setError(null);
+    try {
+      return await service.moveItem(householdId, item, category, remember, current?.items ?? [], learnedMap);
+    } catch (err) {
+      setError(err instanceof GroceryError ? err.code : 'unknown');
+      return null;
+    }
+  };
 
   return {
     items: current?.items ?? null,
     categoryMap: current?.categoryMap ?? null,
+    learned: learnedMap,
     error,
     addItem: (name: string) => run(() => service.addItem(householdId, uid, name)),
     setCompleted: (id: string, completed: boolean) => run(() => service.setCompleted(householdId, id, completed)),
     clearCompleted: () => run(() => service.clearCompleted(householdId)),
+    moveItem,
+    undoMove: (undo: MoveUndo) => run(() => service.undoMove(householdId, undo)),
   };
 }

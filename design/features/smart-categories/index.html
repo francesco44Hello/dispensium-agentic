@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart categories designs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/app/globals.css">
+  <style>
+    :root { --font-balsamiq: "Balsamiq Sans"; }
+    .page { max-width: 1400px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { margin: 0 0 8px; font-size: 2.2rem; font-weight: var(--font-weight-brand); }
+    .intro { max-width: 760px; margin: 0 0 32px; font-size: 1.1rem; line-height: 1.5; }
+    h2 { margin: 40px 0 16px; font-size: 1.5rem; font-weight: var(--font-weight-brand); }
+    .grid { display: flex; flex-wrap: wrap; gap: 28px; }
+    figure { display: flex; flex-direction: column; gap: 10px; width: 290px; margin: 0; }
+    .frame {
+      width: 290px; height: 629px; overflow: hidden;
+      border: 3px solid var(--primary-color); border-radius: 28px;
+      box-shadow: 0 12px 28px rgba(45, 60, 89, 0.3); background: var(--surface);
+    }
+    .frame iframe { width: 415px; height: 900px; border: 0; transform: scale(0.6988); transform-origin: 0 0; }
+    figcaption strong { display: block; font-size: 1.1rem; }
+    figcaption { font-size: 0.98rem; line-height: 1.4; }
+    figcaption a { color: var(--primary-color); }
+    .tag {
+      display: inline-block; margin-bottom: 4px; padding: 2px 10px; font-size: 0.85rem; font-weight: var(--font-weight-brand);
+      color: var(--secondary-color); background: var(--primary-color); border-radius: 12px;
+    }
+    .tag.alt { color: var(--primary-color); background: transparent; border: 2px dashed var(--primary-color); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Put every item in the right place</h1>
+    <p class="intro">
+      Today a typo or a brand name lands in <em>Other</em>, and so under <em>Any shop</em>, with no way out.
+      Layer 1 lets you fix an item once and the household remembers it. Layer 2 (no screens) tolerates typos like
+      "potate" and Italian plurals. Details and the typo test results are in <a href="decisions.md">decisions.md</a>.
+    </p>
+
+    <h2>How you start a move</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="01b-more-on-every-row.html" title="⋮ on every row" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">B · Chosen</span><strong>⋮ on every row</strong>
+          Easiest to find, but adds an icon to every item in a long list. <a href="01b-more-on-every-row.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="01a-choose-in-other.html" title="Choose on items in Other" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">A · Not chosen</span><strong>Choose on items in Other</strong>
+          A dashed Choose button only where it is needed. Any other item opens the same sheet with a long-press. <a href="01a-choose-in-other.html">Open</a></figcaption>
+      </figure>
+    </div>
+
+    <h2>The move</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="02-move-sheet.html" title="Where does Fairy go?" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">Sheet</span><strong>Where does Fairy go?</strong>
+          One tap on a category moves it. Each category shows the shop it leads to. Remember for the household is on by default. <a href="02-move-sheet.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="03-after-move.html" title="Remembered, with Undo" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">After</span><strong>Remembered, with Undo</strong>
+          Fairy is under Household now, and next time anyone adds it, it goes straight there. <a href="03-after-move.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="04-any-shop-tab.html" title="From the Any shop tab" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">By shop</span><strong>From the Any shop tab</strong>
+          The same Choose button where you noticed the problem. <a href="04-any-shop-tab.html">Open</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</body>
+</html>
