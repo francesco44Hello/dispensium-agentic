@@ -45,6 +45,7 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
   const listViews = new Map<string, ListView>();
   const shops = new Map<string, Map<string, Shop>>();
   const shopAssignments = new Map<string, ShopAssignments>();
+  const learnedCategories = new Map<string, Record<string, string>>();
   const subscriptions = new Set<Subscription>();
 
   const notifyAll = () => subscriptions.forEach((sub) => sub.run());
@@ -232,6 +233,28 @@ export function createMemoryDataBackend(options: { now?: () => Date } = {}): Dat
 
     subscribeToCategoryMap(householdId, listener) {
       return subscribe(() => categoryMaps.get(householdId) ?? defaultCategoryMap, listener);
+    },
+
+    async setCategory(householdId, id, category) {
+      const item = requireItem(householdId, id);
+      bucketFor(householdId).set(id, { ...item, category });
+      notifyAll();
+    },
+
+    async getLearnedCategories(householdId) {
+      return { ...(learnedCategories.get(householdId) ?? {}) };
+    },
+
+    subscribeToLearnedCategories(householdId, listener) {
+      return subscribe(() => ({ ...(learnedCategories.get(householdId) ?? {}) }), listener);
+    },
+
+    async setLearnedCategory(householdId, name, category) {
+      const next = { ...(learnedCategories.get(householdId) ?? {}) };
+      if (category === null) delete next[name];
+      else next[name] = category;
+      learnedCategories.set(householdId, next);
+      notifyAll();
     },
   };
 
