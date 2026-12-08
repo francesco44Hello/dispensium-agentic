@@ -92,7 +92,8 @@ describe('matching whole words', () => {
     ['champagne', 'drinks'],
     ['goat', 'other'],
     ['apples', 'fruits'],
-    ["d'oliva", 'other'],
+    // 'oliva' is one letter from 'olive', so "d'oliva" is filed with olives (close spelling, see smartCategorize.test.ts)
+    ["d'oliva", 'pantry'],
     ['whole milk', 'dairy'],
     // a keyword is a whole word: 'mela' (apple) is not the start of 'melanzane' (aubergine)
     ['melanzane', 'vegetables'],
@@ -243,18 +244,24 @@ describe('exact matching', () => {
   it.each([
     // the first letter must match, so a typo cannot change the fruit
     ['beach', 'other'],
-    // short words are never corrected, so one letter cannot change the category
-    ['appel', 'other'],
     // an unknown food stays in other
     ['unobtainium', 'other'],
     // unlisted Spanish and Mexican foods stay in other
     ['Lechuga', 'other'],
     ['Burrito', 'other'],
-    // no fuzzy matching: a misspelt word is not guessed, so it stays in other rather than a wrong category
-    ['gorgonzolla', 'other'],
-    ['mozarella', 'other'],
-    ['zuchini', 'other'],
+    // words under 5 letters are never corrected
+    ['mlik', 'other'],
   ])('keeps %j under %s', (item, category) => {
+    expect(getCategory(item, defaultCategoryMap)).toBe(category);
+  });
+
+  // A word one or two letters off is filed when only one category is that close.
+  it.each([
+    ['appel', 'fruits'],
+    ['gorgonzolla', 'dairy'],
+    ['mozarella', 'dairy'],
+    ['zuchini', 'vegetables'],
+  ])('files the misspelt %j under %s', (item, category) => {
     expect(getCategory(item, defaultCategoryMap)).toBe(category);
   });
 });
@@ -328,7 +335,7 @@ describe('English and Italian grocery dictionary', () => {
     ['gift wrap', 'household'],
     ['butternut squash', 'vegetables'],
     ['orange squash', 'drinks'],
-    // 'more' is an English word, not a fruit
+    // 'more' is an English word; the generated plural of 'mora' is excluded
     ['more', 'other'],
   ])('files %j under %s', (item, category) => {
     expect(getCategory(item, defaultCategoryMap)).toBe(category);
