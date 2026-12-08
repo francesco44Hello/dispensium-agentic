@@ -164,3 +164,24 @@
   transform: translateX(-50%);
   white-space: nowrap;
 }
+
+/* Undo inside the toast: underlined text on navy, with a 44px tap height. */
+.toastUndo {
+  min-height: 44px;
+  margin: -10px -10px -10px 4px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--secondary-color);
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.toastUndo:focus-visible {
+  outline: 3px solid var(--secondary-color);
+  outline-offset: -3px;
+  border-radius: 12px;
+}

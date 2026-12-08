@@ -28,3 +28,10 @@
   padding: 0;
   list-style: none;
 }
+
+.otherHint {
+  margin: -2px 0 4px;
+  font-size: 0.95rem;
+  color: var(--primary-color);
+  opacity: 0.8;
+}
