@@ -1,0 +1,175 @@
+/* Smart categories: fix an item's category once, remembered for the household.
+   Builds on list-personalization.css (sheet, scrim, grabber, hint) and shop-navigation.css (shopTabs).
+   Each block names the CSS Module it would become. Tokens only, plus the navy shadow the app already uses. */
+
+/* ── GroceryItemRow.module.css: a trailing action next to the checkbox label ─────────── */
+.rowWithAction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The 44px button sets the height, so the row keeps today's height (16 + text + 16). */
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.rowWithAction .GroceryItemRow__label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Items in Other: a visible button, so nothing waits there without a way out. */
+.chooseButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 0 8px 0 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: transparent;
+  border: 2px dashed var(--primary-color);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.chooseButton .ui-icon {
+  font-size: 1.2rem;
+}
+
+/* Variant B: a quiet ⋮ on every row. */
+.moreButton {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  font-size: 1.4rem;
+  color: var(--primary-color);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+/* ── CategoryGroup.module.css: the Other group says what to do ─────────────────────────── */
+.otherHint {
+  margin: -4px 0 4px;
+  font-size: 0.95rem;
+  color: rgba(45, 60, 89, 0.75);
+}
+
+/* ── MoveCategorySheet.module.css (new) ────────────────────────────────────────────────── */
+.itemName {
+  font-weight: var(--font-weight-brand);
+}
+
+.categoryGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categoryGrid button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: left;
+  text-transform: capitalize;
+  color: var(--primary-color);
+  background: var(--surface-tint);
+  border: 2px solid var(--primary-color);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.categoryGrid .catIcon {
+  grid-row: span 2;
+  font-size: 1.5rem;
+}
+
+.categoryGrid .shopName {
+  grid-column: 2;
+  font-size: 0.8rem;
+  text-transform: none;
+  opacity: 0.75;
+}
+
+.categoryGrid button[aria-pressed='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.remember {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 1rem;
+  background: rgba(45, 60, 89, 0.06);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.remember input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  border: 2px solid var(--primary-color);
+  border-radius: 8px;
+}
+
+.remember input:checked {
+  background: var(--primary-button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%2306a77d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+  border-color: var(--primary-button);
+}
+
+.remember small {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+/* ── GroceryList.module.css: Undo inside the existing toast ────────────────────────────── */
+.toastUndo {
+  min-height: 44px;
+  margin: -10px -10px -10px 4px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--secondary-color);
+  background: transparent;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Mockup only: label for the variant being shown. */
+.variantTag {
+  display: inline-block;
+  margin: 8px 0 4px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+  background: var(--primary-color);
+  border-radius: 10px;
+}

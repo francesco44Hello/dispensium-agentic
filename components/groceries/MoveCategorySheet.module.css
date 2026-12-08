@@ -1,0 +1,98 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Icon on the left across two lines: the category name, then the shop it leads to. */
+.category {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: left;
+  color: var(--primary-color);
+  background: var(--surface-tint);
+  border: 2px solid var(--primary-color);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.category[aria-pressed='true'] {
+  color: var(--secondary-color);
+  background: var(--primary-color);
+}
+
+.category:focus-visible {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.icon {
+  grid-row: span 2;
+  width: 1.5rem;
+  font-size: 1.5rem;
+}
+
+.name {
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+
+.shop {
+  grid-column: 2;
+  font-size: 0.8rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.remember {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 1rem;
+  color: var(--primary-color);
+  background: rgba(45, 60, 89, 0.06);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.remember input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  border: 2px solid var(--primary-color);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Same tick as the list rows. */
+.remember input:checked {
+  background: var(--primary-button)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%2306a77d' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 80% no-repeat;
+  border-color: var(--primary-button);
+}
+
+.remember input:focus-visible {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.remember small {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}

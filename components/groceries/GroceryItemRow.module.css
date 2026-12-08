@@ -38,3 +38,65 @@
 .done {
   text-decoration: line-through;
 }
+
+/* A row with a move button keeps the usual 16px padding; the 44px button overhangs it (negative margins),
+   so the row stays the same height as before. */
+.withAction {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.withAction .label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Items in Other: a visible dashed button, so nothing waits there without a way out. */
+.choose {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  margin: -10px 0;
+  padding: 0 8px 0 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+  background: transparent;
+  border: 2px dashed var(--primary-color);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.choose svg {
+  font-size: 1.2rem;
+}
+
+/* Every other item: a quiet ⋮. */
+.more {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px 0;
+  padding: 0;
+  font-size: 1.4rem;
+  color: var(--primary-color);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.choose:focus-visible,
+.more:focus-visible {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+  opacity: 1;
+}

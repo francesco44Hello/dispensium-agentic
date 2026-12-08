@@ -268,6 +268,8 @@ export function createFirestoreDataBackend(): DataBackend {
     },
   };
 
+  const learnedRef = (householdId: string) => doc(db(), 'households', householdId, 'configuration', 'itemCategories');
+
   const groceryBackend: GroceryBackend = {
     async getCategoryMap(householdId) {
       const snap = await getDoc(doc(db(), 'households', householdId, 'configuration', 'categoryMap'));
@@ -315,6 +317,28 @@ export function createFirestoreDataBackend(): DataBackend {
       return onSnapshot(doc(db(), 'households', householdId, 'configuration', 'categoryMap'), (snap) => {
         listener(readCategoryMap(snap.data()) ?? defaultCategoryMap);
       });
+    },
+
+    async setCategory(householdId, id, category) {
+      await updateItem(householdId, id, { category });
+    },
+
+    async getLearnedCategories(householdId) {
+      const snap = await getDoc(learnedRef(householdId));
+      return snap.data()?.map ?? {};
+    },
+
+    subscribeToLearnedCategories(householdId, listener): Unsubscribe {
+      return onSnapshot(
+        learnedRef(householdId),
+        (snap) => listener(snap.data()?.map ?? {}),
+        () => listener({}),
+      );
+    },
+
+    // A merged map field, so two people teaching different names at once never overwrite each other.
+    async setLearnedCategory(householdId, name, category) {
+      await setDoc(learnedRef(householdId), { map: { [name]: category === null ? deleteField() : category } }, { merge: true });
     },
   };
 
