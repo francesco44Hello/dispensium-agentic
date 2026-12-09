@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shopping list top: less clutter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/app/globals.css">
+  <style>
+    :root { --font-balsamiq: "Balsamiq Sans"; }
+    .page { max-width: 1400px; margin: 0 auto; padding: 32px 16px 64px; }
+    h1 { margin: 0 0 8px; font-size: 2.2rem; font-weight: var(--font-weight-brand); }
+    .intro { max-width: 760px; margin: 0 0 32px; font-size: 1.1rem; line-height: 1.5; }
+    h2 { margin: 40px 0 16px; font-size: 1.5rem; font-weight: var(--font-weight-brand); }
+    .grid { display: flex; flex-wrap: wrap; gap: 28px; }
+    figure { display: flex; flex-direction: column; gap: 10px; width: 290px; margin: 0; }
+    .frame {
+      width: 290px; height: 629px; overflow: hidden;
+      border: 3px solid var(--primary-color); border-radius: 28px;
+      box-shadow: 0 12px 28px rgba(45, 60, 89, 0.3); background: var(--surface);
+    }
+    .frame iframe { width: 415px; height: 900px; border: 0; transform: scale(0.6988); transform-origin: 0 0; }
+    figcaption strong { display: block; font-size: 1.1rem; }
+    figcaption { font-size: 0.98rem; line-height: 1.4; }
+    figcaption a { color: var(--primary-color); }
+    .tag {
+      display: inline-block; margin-bottom: 4px; padding: 2px 10px; font-size: 0.85rem; font-weight: var(--font-weight-brand);
+      color: var(--secondary-color); background: var(--primary-color); border-radius: 12px;
+    }
+    .tag.alt { color: var(--primary-color); background: transparent; border: 2px dashed var(--primary-color); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>Shopping list: less stuff above the list</h1>
+    <p class="intro">
+      Today, with shops set up, five controls sit above the first item: title, Customize, the add box,
+      By category / By shop, and the shop tabs. Each option below removes at least one row. All of them keep
+      the add box and the shop you are in one glance away. Notes in <a href="decisions.md">decisions.md</a>.
+    </p>
+
+    <h2>Round 3 · Glass bar + basket</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="14-glass-basket.html" title="Glass bar shaped like the nav" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">Top</span><strong>Glass bar shaped like the nav</strong>
+          The glass bar is the same height and radius as the bottom nav; the input is a matching pill and the add button a circle. <a href="14-glass-basket.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <img src="14-glass-basket-end.png" alt="Scrolled to the end: In the basket with Clear" style="width:290px;border:3px solid var(--primary-color);border-radius:28px">
+        <figcaption><span class="tag">End of list</span><strong>In the basket · 3</strong>
+          Ticked items drop here, crossed out and faded, with Clear to remove them.</figcaption>
+      </figure>
+    </div>
+
+    <h2>Round 2 · Add box at the bottom, the rest in Customize</h2>
+    <p class="intro">Your direction: the add box goes down by your thumb, and the Customize button by the title holds
+      everything else (by category or by shop, order, shops). Above the list: title, Customize and the shop tabs.
+      Below are three looks for the bottom add box, each paired with a different way to clear ticked items.
+      They mix freely: any bar works with any way to clear.</p>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="10-fade-clear-pill.html" title="Fade + Clear pill" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">1 · Fade</span><strong>Fade + Clear pill</strong>
+          No box: the list fades into the page colour behind the add row. A green "Clear 3 ticked" pill appears above it only when something is ticked. <a href="10-fade-clear-pill.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="10b-fade-nothing-ticked.html" title="Fade, nothing ticked" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">1 · Nothing ticked</span><strong>Fade, nothing ticked</strong>
+          The calm state: just the add row. <a href="10b-fade-nothing-ticked.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="11-tray-basket.html" title="Navy tray + basket" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">2 · Tray</span><strong>Navy tray + basket</strong>
+          The add row sits in a navy tray that matches the bottom nav. Ticked items drop into an "In the basket" group at the end, with a Clear button (scrolled to the end here). <a href="11-tray-basket.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="12-glass-clear-in-title.html" title="Glass + Clear by the title" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">3 · Glass</span><strong>Glass + Clear by the title</strong>
+          A see-through lavender pill; the list blurs behind it. "Clear 3" appears next to Customize when something is ticked. <a href="12-glass-clear-in-title.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="13-customize-everything.html" title="Customize holds the rest" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">Customize</span><strong>Customize holds the rest</strong>
+          "Show the list: by category / by shop" at the top, then the order and shops you have today. <a href="13-customize-everything.html">Open</a></figcaption>
+      </figure>
+    </div>
+
+    <h2>Round 1</h2>
+    <h2>Today</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="00-today.html" title="Four rows of controls" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">Today</span><strong>Four rows of controls</strong>
+          The first item starts about 400px down, almost half the screen. <a href="00-today.html">Open</a></figcaption>
+      </figure>
+    </div>
+
+    <h2>Options</h2>
+    <div class="grid">
+      <figure>
+        <div class="frame"><iframe src="01-a-switch-in-customize.html" title="Switch moves into Customize" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">A</span><strong>Switch moves into Customize</strong>
+          By category / By shop goes into the Customize sheet. Above the list: title, add box, shop tabs. One row saved, nothing else changes. <a href="01-a-switch-in-customize.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="01-a-customize-sheet.html" title="Customize sheet with the switch" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">A · sheet</span><strong>Customize sheet with the switch</strong>
+          "Show the list" at the top of the sheet, then the order and shops you already have. <a href="01-a-customize-sheet.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="02-b-one-picker.html" title="One picker for view and shop" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">B</span><strong>One picker for view and shop</strong>
+          One pill shows where you are ("Conad 9"). Tap it to change shop or go back to categories. Replaces two rows with one short one. <a href="02-b-one-picker.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="02-b-picker-open.html" title="Picker open" loading="lazy"></iframe></div>
+        <figcaption><span class="tag alt">B · open</span><strong>Picker open</strong>
+          Everything by category, all shops in route order, or one shop. One list, one tap. <a href="02-b-picker-open.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="03-c-two-rows.html" title="Two rows, no title" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">C</span><strong>Two rows, no title</strong>
+          The title goes (the add box already says what to do). Customize joins the add row. "Categories" becomes the first tab, so the switch disappears. <a href="03-c-two-rows.html">Open</a></figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><iframe src="04-d-add-at-bottom.html" title="Add box at the bottom" loading="lazy"></iframe></div>
+        <figcaption><span class="tag">D</span><strong>Add box at the bottom</strong>
+          The add box sits above the bottom nav, like a chat. The top keeps only the title and tabs. "Grocery completed" moves to the end of the list. <a href="04-d-add-at-bottom.html">Open</a></figcaption>
+      </figure>
+    </div>
+  </div>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { MdChecklist, MdChevronRight, MdStorefront, MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
 import { groupByShop } from '../../utils/groupByShop';
+import { splitBasket, stillToBuy } from '../../utils/basket';
 import { getCategory, mergeCategoryMaps } from '../../utils/categorize';
 import { sanitizeInput } from '../../utils/sanitizeInput';
 import { ALL_TAB, buildShopTabs, nextShopTab, resolveShopTab, shopTabForCategory, shopTabKey } from '../../utils/shopTabs';
@@ -22,6 +23,7 @@ import type { PreferenceService } from '../../services/preferenceService';
 import type { ShopErrorCode, ShopService } from '../../services/shopService';
 import type { GroceryErrorCode, GroceryService, MoveUndo } from '../../services/groceryService';
 import type { GroceryItem } from '../../types/grocery';
+import { Basket } from './Basket';
 import { CategoryGroup } from './CategoryGroup';
 import { CategoryOrderList } from './CategoryOrderList';
 import { CustomizeSheet } from './CustomizeSheet';
@@ -115,7 +117,8 @@ export function GroceryList({
     );
   }
 
-  const hasCompleted = items.some((item) => item.completed);
+  // Ticked items leave their groups for the basket at the end of the list.
+  const { toBuy, basket } = splitBasket(items);
   // The person's order once they saved one; otherwise today's first-appearance order.
   const order = categoryOrder.saved?.length ? categoryOrder.order : [];
   // The switch shows only once the household has a shop; without shops the list is always By category.
@@ -191,26 +194,8 @@ export function GroceryList({
         </button>
       </div>
 
-      <GroceryInput onAdd={(name) => void add(name)} />
-
-      {shops.shops.length > 0 && (
-        <div className={segmented.segmented} role="group" aria-label={t('list.groupBy')}>
-          <button type="button" aria-pressed={!byShop} onClick={() => void listView.setView('category')}>
-            <MdChecklist aria-hidden="true" />
-            {t('list.byCategory')}
-          </button>
-          <button type="button" aria-pressed={byShop} onClick={() => void listView.setView('shop')}>
-            <MdStorefront aria-hidden="true" />
-            {t('list.byShop')}
-          </button>
-        </div>
-      )}
-
-      {listView.failed && (
-        <p role="alert" className={styles.error}>
-          {t('list.viewSaveError')}
-        </p>
-      )}
+      {/* First in reading order, but shown as a glass bar fixed above the bottom nav. */}
+      <GroceryInput docked onAdd={(name) => void add(name)} />
 
       {error && (
         <p role="alert" className={styles.error}>
@@ -226,13 +211,13 @@ export function GroceryList({
           <div id={shopPanelId} role="tabpanel" aria-labelledby={shopTabId(shopTab)}>
             {shopTab === ALL_TAB ? (
               <div className={styles.shopSections}>
-                {(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
+                {stillToBuy(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
                   <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} onMove={openMove} />
                 ))}
               </div>
             ) : (
               <div className={styles.groups}>
-                {shownShop?.sections.flatMap((section) => section.groups).map((group) => (
+                {stillToBuy(shownShop?.sections ?? []).flatMap((section) => section.groups).map((group) => (
                   <CategoryGroup
                     key={group.category}
                     category={group.category}
@@ -272,7 +257,7 @@ export function GroceryList({
 
       {items.length > 0 && !byShop && (
         <div className={styles.groups}>
-          {groupByCategory(items, order).map((group) => (
+          {groupByCategory(toBuy, order).map((group) => (
             <CategoryGroup
               key={group.category}
               category={group.category}
@@ -284,11 +269,7 @@ export function GroceryList({
         </div>
       )}
 
-      <div className={styles.footer}>
-        <button type="button" className={styles.complete} onClick={clearCompleted} disabled={!hasCompleted}>
-          {t('grocery.completed')}
-        </button>
-      </div>
+      <Basket items={basket} onToggle={setCompleted} onClear={clearCompleted} />
 
       {moving !== null && (
         <MoveCategorySheet
@@ -308,6 +289,28 @@ export function GroceryList({
           hint={tab === 'order' ? t('customize.orderHint') : t('shops.hint')}
           hintIcon={tab === 'order' ? 'person' : 'group'}
           tabs={
+            <>
+              {shops.shops.length > 0 && (
+                <>
+                  <p className={styles.sheetLabel}>{t('list.showList')}</p>
+                  <div className={segmented.segmented} role="group" aria-label={t('list.groupBy')}>
+                    <button type="button" aria-pressed={!byShop} onClick={() => void listView.setView('category')}>
+                      <MdChecklist aria-hidden="true" />
+                      {t('list.byCategory')}
+                    </button>
+                    <button type="button" aria-pressed={byShop} onClick={() => void listView.setView('shop')}>
+                      <MdStorefront aria-hidden="true" />
+                      {t('list.byShop')}
+                    </button>
+                  </div>
+                  {listView.failed && (
+                    <p role="alert" className={styles.error}>
+                      {t('list.viewSaveError')}
+                    </p>
+                  )}
+                  <hr className={styles.sheetDivider} />
+                </>
+              )}
             <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
               <button
                 ref={orderTabRef}
@@ -336,6 +339,7 @@ export function GroceryList({
                 {t('customize.tabShops')}
               </button>
             </div>
+            </>
           }
           footer={
             <>
