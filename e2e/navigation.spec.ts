@@ -28,13 +28,13 @@ test('the active tab uses the legacy blob shape and violet colours', async ({ pa
   await expect(icon).toHaveCSS('border-top-left-radius', '26% 58%');
 });
 
-test('list item names use regular weight and rows have 16px vertical padding', async ({ page }) => {
+test('list item names use regular weight and rows have 10px vertical padding', async ({ page }) => {
   await signUp(page);
   await addItem(page, 'Cacao');
   await expect(page.getByText('Cacao')).toHaveCSS('font-weight', '400');
   const row = page.getByRole('listitem').filter({ hasText: 'Cacao' });
-  await expect(row).toHaveCSS('padding-top', '16px');
-  await expect(row).toHaveCSS('padding-bottom', '16px');
+  await expect(row).toHaveCSS('padding-top', '10px');
+  await expect(row).toHaveCSS('padding-bottom', '10px');
 });
 
 test('header icons use the primary colour', async ({ page }) => {
