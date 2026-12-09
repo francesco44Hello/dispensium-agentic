@@ -57,6 +57,9 @@ type Tab = 'order' | 'shops';
 // One toast at a time: where a new item went, or a move with its Undo.
 type Toast = { kind: 'added'; shop: string } | { kind: 'moved'; text: string; category: string; undo: MoveUndo };
 
+// The item whose checkbox keeps focus, and the state its tick asked for (focus waits for that state to land).
+type PendingFocus = { id: string; completed: boolean };
+
 type GroceryListProps = {
   householdId: string;
   uid: string;
@@ -99,7 +102,7 @@ export function GroceryList({
   // The section, the list heading, and the item whose checkbox keeps focus after it moves between groups.
   const listRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const focusItemRef = useRef<string | null>(null);
+  const focusItemRef = useRef<PendingFocus | null>(null);
   const { t } = useLocale();
 
   useEffect(() => {
@@ -114,17 +117,23 @@ export function GroceryList({
   }, [toast]);
 
   // A tick moves the row to another group, which remounts it and drops focus; put focus back on the same item.
+  // Wait for the write to land (the item shows the requested state), so an earlier change from someone else
+  // does not use up the pending focus.
   useEffect(() => {
-    const id = focusItemRef.current;
-    if (id === null || items === null) return;
-    const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[data-item-id]') ?? [];
-    const target = Array.from(boxes).find((box) => box.dataset.itemId === id);
-    if (target) {
+    const pending = focusItemRef.current;
+    if (pending === null || items === null) return;
+    const item = items.find((candidate) => candidate.id === pending.id);
+    if (item === undefined) {
       focusItemRef.current = null;
-      target.focus();
-    } else if (!items.some((item) => item.id === id)) {
-      focusItemRef.current = null;
+      return;
     }
+    if (item.completed !== pending.completed) return;
+    focusItemRef.current = null;
+    // Only take focus back when the remounted row dropped it, never from wherever the person has moved on to.
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[data-item-id]') ?? [];
+    Array.from(boxes).find((box) => box.dataset.itemId === pending.id)?.focus();
   }, [items]);
 
   if (items === null) {
@@ -182,17 +191,19 @@ export function GroceryList({
   };
 
   const toggleItem = (id: string, completed: boolean) => {
-    focusItemRef.current = id;
+    const pending: PendingFocus = { id, completed };
+    focusItemRef.current = pending;
     // A failed save leaves the item where it was, so nothing should take focus later.
     void setCompleted(id, completed).then((ok) => {
-      if (!ok) focusItemRef.current = null;
+      if (!ok && focusItemRef.current === pending) focusItemRef.current = null;
     });
   };
 
   // Clear unmounts the basket, so focus goes to the list heading rather than being lost.
+  // preventScroll keeps a long list where it is instead of jumping to the top.
   const clearBasket = () => {
     void clearCompleted();
-    titleRef.current?.focus();
+    titleRef.current?.focus({ preventScroll: true });
   };
 
   // Other has no icon, so a move to Other shows the text alone.

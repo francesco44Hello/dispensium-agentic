@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { GroceryList } from '../components/groceries/GroceryList';
-import { createGroceryService } from '../services/groceryService';
+import { createGroceryService, type GroceryService } from '../services/groceryService';
 import { createMemoryDataBackend } from '../services/dataBackends/memoryDataBackend';
 import { createPreferenceService } from '../services/preferenceService';
 import { createShopService } from '../services/shopService';
@@ -108,6 +108,86 @@ describe('GroceryList', () => {
 
     await waitFor(() => expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull());
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: "What's missing?" }));
+  });
+
+  it('focuses the list heading without scrolling after Clear', async () => {
+    renderList();
+    await addItem('apple');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    fireEvent.click(within(basket).getByRole('button', { name: 'Clear the basket' }));
+
+    const heading = screen.getByRole('heading', { name: "What's missing?" });
+    await waitFor(() => expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull());
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focusSpy.mock.contexts).toContain(heading);
+    focusSpy.mockRestore();
+  });
+
+  // A save that is still in flight: the returned release lets it land when the test chooses.
+  function delayedSaveService() {
+    const base = createGroceryService(createMemoryDataBackend().groceries);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const service: GroceryService = {
+      ...base,
+      setCompleted: async (householdId, id, completed) => {
+        await gate;
+        return base.setCompleted(householdId, id, completed);
+      },
+    };
+    return { service, base, release };
+  }
+
+  it('keeps the pending focus through another member change that lands before the tick', async () => {
+    const { service, base, release } = delayedSaveService();
+    renderList(service);
+    await addItem('apple');
+    await addItem('milk');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+
+    // Bob adds an unrelated item while Alice's tick is still waiting to save.
+    await base.addItem(HID, 'bob', 'pear');
+    await screen.findByRole('checkbox', { name: 'pear' });
+    release();
+
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+    await waitFor(() => expect(document.activeElement).toBe(within(basket).getByRole('checkbox', { name: 'apple' })));
+  });
+
+  it('does not move focus after a failed save, even when an unrelated change arrives later', async () => {
+    const base = createGroceryService(createMemoryDataBackend().groceries);
+    let fail: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      fail = resolve;
+    });
+    const service: GroceryService = {
+      ...base,
+      setCompleted: async () => {
+        await gate;
+        throw new Error('save failed');
+      },
+    };
+    renderList(service);
+    await addItem('apple');
+    await addItem('milk');
+    const typing = screen.getByPlaceholderText(/add a grocery item/i);
+    typing.focus();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+
+    await base.addItem(HID, 'bob', 'pear');
+    await screen.findByRole('checkbox', { name: 'pear' });
+    fail();
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'apple' })).toBeTruthy());
+
+    await base.addItem(HID, 'bob', 'plum');
+    await screen.findByRole('checkbox', { name: 'plum' });
+    expect(document.activeElement).toBe(typing);
+    expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull();
   });
 
   it('toggles an item when its name is clicked', async () => {
