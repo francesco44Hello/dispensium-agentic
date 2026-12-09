@@ -76,6 +76,40 @@ describe('GroceryList', () => {
     expect(screen.getByRole('heading', { name: /fruits/ })).toBeTruthy();
   });
 
+  it('keeps focus on the item when it moves into the basket', async () => {
+    renderList();
+    await addItem('apple');
+    await addItem('milk');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+    await waitFor(() => expect(document.activeElement).toBe(within(basket).getByRole('checkbox', { name: 'apple' })));
+  });
+
+  it('keeps focus on the item when it goes back to its category', async () => {
+    renderList();
+    await addItem('apple');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+
+    fireEvent.click(within(basket).getByRole('checkbox', { name: 'apple' }));
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'apple' })));
+  });
+
+  it('moves focus to the list heading after Clear', async () => {
+    renderList();
+    await addItem('apple');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+
+    fireEvent.click(within(basket).getByRole('button', { name: 'Clear the basket' }));
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: "What's missing?" }));
+  });
+
   it('toggles an item when its name is clicked', async () => {
     renderList();
     await addItem('apple');

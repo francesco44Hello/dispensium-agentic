@@ -18,18 +18,19 @@ const ticked = (id: string): GroceryItem => ({
 });
 
 function renderBasket(items: GroceryItem[], onToggle = vi.fn(), onClear = vi.fn()) {
-  render(
+  const { container } = render(
     <LocaleProvider>
       <Basket items={items} onToggle={onToggle} onClear={onClear} />
     </LocaleProvider>,
   );
-  return { onToggle, onClear };
+  return { onToggle, onClear, container };
 }
 
 describe('Basket', () => {
   it('renders nothing when nothing is ticked', () => {
-    renderBasket([]);
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
+    const { container } = renderBasket([]);
+    expect(screen.queryByRole('region', { name: /In the basket/ })).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('lists the ticked items under "In the basket" with their count', () => {

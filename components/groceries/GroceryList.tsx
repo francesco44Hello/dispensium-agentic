@@ -96,6 +96,10 @@ export function GroceryList({
   const moveOpenerRef = useRef<HTMLElement | null>(null);
   const closeMove = useCallback(() => setMoving(null), []);
   const undoRef = useRef<HTMLButtonElement>(null);
+  // The section, the list heading, and the item whose checkbox keeps focus after it moves between groups.
+  const listRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focusItemRef = useRef<string | null>(null);
   const { t } = useLocale();
 
   useEffect(() => {
@@ -108,6 +112,20 @@ export function GroceryList({
   useEffect(() => {
     if (toast?.kind === 'moved') undoRef.current?.focus();
   }, [toast]);
+
+  // A tick moves the row to another group, which remounts it and drops focus; put focus back on the same item.
+  useEffect(() => {
+    const id = focusItemRef.current;
+    if (id === null || items === null) return;
+    const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[data-item-id]') ?? [];
+    const target = Array.from(boxes).find((box) => box.dataset.itemId === id);
+    if (target) {
+      focusItemRef.current = null;
+      target.focus();
+    } else if (!items.some((item) => item.id === id)) {
+      focusItemRef.current = null;
+    }
+  }, [items]);
 
   if (items === null) {
     return (
@@ -163,6 +181,20 @@ export function GroceryList({
     void undoMove(undo);
   };
 
+  const toggleItem = (id: string, completed: boolean) => {
+    focusItemRef.current = id;
+    // A failed save leaves the item where it was, so nothing should take focus later.
+    void setCompleted(id, completed).then((ok) => {
+      if (!ok) focusItemRef.current = null;
+    });
+  };
+
+  // Clear unmounts the basket, so focus goes to the list heading rather than being lost.
+  const clearBasket = () => {
+    void clearCompleted();
+    titleRef.current?.focus();
+  };
+
   // Other has no icon, so a move to Other shows the text alone.
   const movedIcon = toast?.kind === 'moved' ? CATEGORY_ICONS[toast.category] : undefined;
 
@@ -179,9 +211,11 @@ export function GroceryList({
   };
 
   return (
-    <section className={styles.list}>
+    <section ref={listRef} className={styles.list}>
       <div className={styles.titleRow}>
-        <h2 className={styles.title}>{t('grocery.title')}</h2>
+        <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
+          {t('grocery.title')}
+        </h2>
         <button
           ref={customizeRef}
           type="button"
@@ -212,7 +246,7 @@ export function GroceryList({
             {shopTab === ALL_TAB ? (
               <div className={styles.shopSections}>
                 {stillToBuy(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
-                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} onMove={openMove} />
+                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={toggleItem} onMove={openMove} />
                 ))}
               </div>
             ) : (
@@ -222,7 +256,7 @@ export function GroceryList({
                     key={group.category}
                     category={group.category}
                     items={group.items}
-                    onToggle={setCompleted}
+                    onToggle={toggleItem}
                     onMove={openMove}
                   />
                 ))}
@@ -262,14 +296,14 @@ export function GroceryList({
               key={group.category}
               category={group.category}
               items={group.items}
-              onToggle={setCompleted}
+              onToggle={toggleItem}
               onMove={openMove}
             />
           ))}
         </div>
       )}
 
-      <Basket items={basket} onToggle={setCompleted} onClear={clearCompleted} />
+      <Basket items={basket} onToggle={toggleItem} onClear={clearBasket} />
 
       {moving !== null && (
         <MoveCategorySheet
@@ -311,34 +345,34 @@ export function GroceryList({
                   <hr className={styles.sheetDivider} />
                 </>
               )}
-            <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
-              <button
-                ref={orderTabRef}
-                id={tabId('order')}
-                type="button"
-                role="tab"
-                aria-selected={tab === 'order'}
-                aria-controls={panelId}
-                onKeyDown={onTabKey}
-                onClick={() => setTab('order')}
-              >
-                <MdTune aria-hidden="true" />
-                {t('customize.tabOrder')}
-              </button>
-              <button
-                ref={shopsTabRef}
-                id={tabId('shops')}
-                type="button"
-                role="tab"
-                aria-selected={tab === 'shops'}
-                aria-controls={panelId}
-                onKeyDown={onTabKey}
-                onClick={() => setTab('shops')}
-              >
-                <MdStorefront aria-hidden="true" />
-                {t('customize.tabShops')}
-              </button>
-            </div>
+              <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
+                <button
+                  ref={orderTabRef}
+                  id={tabId('order')}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'order'}
+                  aria-controls={panelId}
+                  onKeyDown={onTabKey}
+                  onClick={() => setTab('order')}
+                >
+                  <MdTune aria-hidden="true" />
+                  {t('customize.tabOrder')}
+                </button>
+                <button
+                  ref={shopsTabRef}
+                  id={tabId('shops')}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'shops'}
+                  aria-controls={panelId}
+                  onKeyDown={onTabKey}
+                  onClick={() => setTab('shops')}
+                >
+                  <MdStorefront aria-hidden="true" />
+                  {t('customize.tabShops')}
+                </button>
+              </div>
             </>
           }
           footer={
