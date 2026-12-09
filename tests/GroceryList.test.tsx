@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { GroceryList } from '../components/groceries/GroceryList';
 import { createGroceryService } from '../services/groceryService';
 import { createMemoryDataBackend } from '../services/dataBackends/memoryDataBackend';
@@ -47,16 +47,33 @@ describe('GroceryList', () => {
     await waitFor(() => expect(checkbox.checked).toBe(true));
   });
 
-  it('removes completed items when Grocery completed is pressed', async () => {
+  it('moves a ticked item into In the basket, and Clear removes it', async () => {
     renderList();
     await addItem('apple');
     await addItem('milk');
     fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
 
-    fireEvent.click(screen.getByRole('button', { name: /grocery completed/i }));
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+    expect(within(basket).getByRole('checkbox', { name: 'apple' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /fruits/ })).toBeNull();
+
+    fireEvent.click(within(basket).getByRole('button', { name: 'Clear the basket' }));
 
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'apple' })).toBeNull());
+    expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull();
     expect(screen.getByRole('checkbox', { name: 'milk' })).toBeTruthy();
+  });
+
+  it('puts an unticked item back in its category', async () => {
+    renderList();
+    await addItem('apple');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'apple' }));
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+
+    fireEvent.click(within(basket).getByRole('checkbox', { name: 'apple' }));
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull());
+    expect(screen.getByRole('heading', { name: /fruits/ })).toBeTruthy();
   });
 
   it('toggles an item when its name is clicked', async () => {
@@ -67,13 +84,19 @@ describe('GroceryList', () => {
     await waitFor(() => expect(checkbox.checked).toBe(true));
   });
 
-  it('keeps the Grocery completed button disabled until an item is completed', async () => {
+  it('has no basket and no Grocery completed button until something is ticked', async () => {
     renderList();
     await addItem('apple');
-    const button = await screen.findByRole('button', { name: /grocery completed/i });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByText('apple'));
-    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    await screen.findByRole('checkbox', { name: 'apple' });
+    expect(screen.queryByRole('region', { name: /In the basket/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /grocery completed/i })).toBeNull();
+  });
+
+  it('puts the add box in its own labelled form, so it can sit by the thumb', async () => {
+    renderList();
+    const form = await screen.findByRole('form', { name: 'Add to the list' });
+    expect(within(form).getByPlaceholderText(/add a grocery item/i)).toBeTruthy();
+    expect(within(form).getByRole('button', { name: /add item/i })).toBeTruthy();
   });
 
   it('shows a validation message when the name contains only blocked characters', async () => {

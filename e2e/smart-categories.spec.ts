@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { addItem, signUp } from './helpers';
+import { addItem, signUp, showList } from './helpers';
 
 // The category section (heading + items) that holds an item.
 const groupOf = (page: Page, category: string) =>
@@ -75,7 +75,7 @@ test('moves an item from the Any shop tab into a shop', async ({ page }) => {
     .click();
   await customize.getByRole('button', { name: 'Done' }).click();
 
-  await page.getByRole('button', { name: 'By shop' }).click();
+  await showList(page, 'By shop');
   await page.getByRole('tab', { name: /^Any shop/ }).click();
   await page.getByRole('button', { name: 'Choose a category for Fairy' }).click();
   const sheet = page.getByRole('dialog', { name: 'Where does Fairy go?' });

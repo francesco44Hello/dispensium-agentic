@@ -10,9 +10,11 @@ type GroceryInputProps = {
   // The same input adds shops in the Customize sheet.
   placeholder?: string;
   addLabel?: string;
+  // The shopping list's add box: a glass bar fixed above the bottom nav, by the thumb.
+  docked?: boolean;
 };
 
-export function GroceryInput({ onAdd, placeholder, addLabel }: GroceryInputProps) {
+export function GroceryInput({ onAdd, placeholder, addLabel, docked = false }: GroceryInputProps) {
   const [value, setValue] = useState('');
   const { t } = useLocale();
 
@@ -25,7 +27,11 @@ export function GroceryInput({ onAdd, placeholder, addLabel }: GroceryInputProps
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
+    <form
+      className={docked ? `${styles.form} ${styles.docked}` : styles.form}
+      aria-label={docked ? t('grocery.addBar') : undefined}
+      onSubmit={handleSubmit}
+    >
       <input
         type="text"
         className={styles.input}

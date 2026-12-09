@@ -27,6 +27,17 @@ async function setup(names: string[] = []) {
   return { backend, groceries, preferences, shops, renderFor, view };
 }
 
+// The By category / By shop switch lives in the Customize sheet, under "Show the list".
+const openCustomize = async (index = 0) => {
+  fireEvent.click((await screen.findAllByRole('button', { name: 'Customize list' }))[index]);
+  return screen.getAllByRole('dialog', { name: 'Customize your list' })[index];
+};
+const chooseView = async (name: 'By shop' | 'By category') => {
+  const sheet = await openCustomize();
+  fireEvent.click(within(sheet).getByRole('button', { name }));
+  return sheet;
+};
+
 const openShopsTab = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Customize list' }));
   const sheet = screen.getByRole('dialog', { name: 'Customize your list' });
@@ -256,12 +267,15 @@ describe('By shop view', () => {
   it('hides the view switch until the household has a shop', async () => {
     const { shops } = await setup(['milk']);
     await screen.findByRole('checkbox', { name: 'milk' });
-    expect(screen.queryByRole('group', { name: 'Group the list' })).toBeNull();
+    const sheet = await openCustomize();
+    expect(within(sheet).queryByRole('group', { name: 'Group the list' })).toBeNull();
 
     await shops.addShop(HID, 'Conad');
 
-    expect(await screen.findByRole('group', { name: 'Group the list' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'By category' }).getAttribute('aria-pressed')).toBe('true');
+    expect(await within(sheet).findByRole('group', { name: 'Group the list' })).toBeTruthy();
+    expect(within(sheet).getByText('Show the list')).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'By category' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getAllByRole('group', { name: 'Group the list' })).toHaveLength(1);
   });
 
   it('groups the list under shop banners with item counts, Any shop last, and remembers the choice per person', async () => {
@@ -269,11 +283,11 @@ describe('By shop view', () => {
     const conad = await shops.addShop(HID, 'Conad');
     await shops.assignCategory(HID, 'dairy', conad);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'By shop' }));
+    const sheet = await chooseView('By shop');
 
     const banners = await screen.findAllByRole('heading', { name: /items?$/ });
     expect(banners.map((b) => b.textContent)).toEqual(['Conad2 items', 'Any shop1 item']);
-    expect(screen.getByRole('button', { name: 'By shop' }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(sheet).getByRole('button', { name: 'By shop' }).getAttribute('aria-pressed')).toBe('true');
     expect(viewOf(preferences, 'alice')).toBe('shop');
     expect(viewOf(preferences, 'bob')).toBe('category');
   });
@@ -281,6 +295,8 @@ describe('By shop view', () => {
   it('shows shops and assignments made by another household member live', async () => {
     const { shops, renderFor } = await setup(['milk']);
     render(renderFor('carol'));
+    await openCustomize(0);
+    await openCustomize(1);
     const conad = await shops.addShop(HID, 'Conad');
     await shops.assignCategory(HID, 'dairy', conad);
 
@@ -301,7 +317,7 @@ describe('By shop view save failure', () => {
     await shops.addShop(HID, 'Conad');
     render(<GroceryList householdId={HID} uid="alice" service={groceries} preferences={preferences} shops={shops} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'By shop' }));
+    await chooseView('By shop');
 
     expect((await screen.findByRole('alert')).textContent).toBe('Your choice could not be saved. Please try again.');
   });
