@@ -1,6 +1,5 @@
 .row {
-  padding: 16px 0;
-  border-bottom: 2px solid var(--primary-color);
+  padding: 10px 0;
   list-style: none;
 }
 
@@ -39,7 +38,7 @@
   text-decoration: line-through;
 }
 
-/* A row with a move button keeps the usual 16px padding; the 44px button overhangs it (negative margins),
+/* A row with a move button keeps the usual 10px padding; the 44px button overhangs it (negative margins),
    so the row stays the same height as before. */
 .withAction {
   display: flex;
