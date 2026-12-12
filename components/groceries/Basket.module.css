@@ -1,4 +1,10 @@
 /* Shares the category heading (line underneath) from CategoryGroup.module.css; the title and Clear sit at each end. */
+
+/* Set apart from the items still to buy, on top of the list's own gap. */
+.basket {
+  margin-top: 20px;
+}
+
 .heading {
   justify-content: space-between;
 }
