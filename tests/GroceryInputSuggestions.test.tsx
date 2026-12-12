@@ -14,11 +14,13 @@ const suggest = (text: string) => (text.startsWith('cip') ? ['Cipolla', 'Cipolle
 
 function setup() {
   const onAdd = vi.fn();
-  render(<GroceryInput docked onAdd={onAdd} suggest={suggest} />);
+  const view = render(<GroceryInput docked onAdd={onAdd} suggest={suggest} />);
   const input = screen.getByRole<HTMLInputElement>('combobox');
   input.focus();
   const type = (value: string) => fireEvent.change(input, { target: { value } });
-  return { onAdd, input, type };
+  const rerender = (next: (text: string) => string[]) =>
+    view.rerender(<GroceryInput docked onAdd={onAdd} suggest={next} />);
+  return { onAdd, input, type, rerender };
 }
 
 const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
@@ -69,6 +71,53 @@ describe('GroceryInput suggestions', () => {
     expect(onAdd).toHaveBeenCalledExactlyOnceWith('Cipolla');
   });
 
+  it('moves up from nothing to the last suggestion', () => {
+    const { onAdd, input, type } = setup();
+    type('cip');
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    const last = screen.getByRole('option', { name: 'Cipolle' });
+    expect(last.getAttribute('aria-selected')).toBe('true');
+    expect(input.getAttribute('aria-activedescendant')).toBe(last.id);
+    fireEvent.submit(input);
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith('Cipolle');
+  });
+
+  it('closes on Escape while a suggestion is highlighted, so the next submit adds the typed text', () => {
+    const { onAdd, input, type } = setup();
+    type('cip');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.getByRole('option', { name: 'Cipolla' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    fireEvent.submit(input);
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith('cip');
+  });
+
+  it('keeps the highlighted name when its position changes, and adds that name', () => {
+    const { onAdd, input, type, rerender } = setup();
+    type('cip');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    rerender(() => ['Cipolle', 'Cipollina']);
+    expect(screen.getByRole('option', { name: 'Cipolle' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.submit(input);
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith('Cipolle');
+  });
+
+  it('highlights nothing and adds the typed text when the highlighted name is no longer shown', () => {
+    const { onAdd, input, type, rerender } = setup();
+    type('cip');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    rerender(() => ['Cipolla', 'Cipollina']);
+    expect(options()).toEqual(['Cipolla', 'Cipollina']);
+    expect(screen.queryAllByRole('option').some((option) => option.getAttribute('aria-selected') === 'true')).toBe(false);
+    expect(input.getAttribute('aria-activedescendant')).toBeNull();
+    fireEvent.submit(input);
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith('cip');
+  });
+
   it('closes on Escape and when the box loses focus, and opens again on the next letter', () => {
     const { input, type } = setup();
     type('cip');
@@ -110,6 +159,7 @@ describe('GroceryList suggestions', () => {
     expect(subscribe).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('option', { name: 'Cipolle' }));
+    expect(add).toHaveBeenCalledExactlyOnceWith('hh-1', 'alice', 'Cipolle');
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Cipolle' })).toBeTruthy());
 
     fireEvent.change(input, { target: { value: 'cipo' } });
