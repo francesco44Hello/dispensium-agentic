@@ -21,7 +21,7 @@ export function Basket({ items, onToggle, onClear }: BasketProps) {
   if (items.length === 0) return null;
 
   return (
-    <section className={group.group} aria-labelledby={headingId}>
+    <section className={`${group.group} ${styles.basket}`} aria-labelledby={headingId}>
       <div className={`${group.heading} ${styles.heading}`}>
         <h2 id={headingId} className={styles.title}>
           <MdCheck aria-hidden="true" />
