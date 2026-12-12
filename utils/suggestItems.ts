@@ -5,7 +5,7 @@ const MAX_SUGGESTIONS = 4;
 
 // `key` is the name as compared (lowercase, no accents); `own` marks names this household has used.
 type Entry = { name: string; key: string; own: boolean };
-export type SuggestionIndex = readonly Entry[];
+type SuggestionIndex = readonly Entry[];
 
 const capitalised = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 

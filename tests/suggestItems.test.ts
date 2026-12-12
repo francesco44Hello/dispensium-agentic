@@ -18,8 +18,11 @@ describe('suggestItems', () => {
   });
 
   it('ignores accents, capitals and extra spaces', () => {
-    expect(suggestItems('  CAFFE ', index)).toEqual([]);
     expect(suggestItems(' CAFF ', index)).toEqual(['Caffè']);
+  });
+
+  it('does not offer the exact text typed, even when only the accent differs', () => {
+    expect(suggestItems('  CAFFE ', index)).toEqual([]);
   });
 
   it('waits for two letters', () => {

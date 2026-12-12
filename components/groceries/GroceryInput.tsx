@@ -19,17 +19,19 @@ type GroceryInputProps = {
 export function GroceryInput({ onAdd, placeholder, addLabel, docked = false, suggest }: GroceryInputProps) {
   const [value, setValue] = useState('');
   const [open, setOpen] = useState(false);
-  // The suggestion highlighted with the arrow keys; -1 means none, so Enter adds exactly what was typed.
-  const [active, setActive] = useState(-1);
+  // The suggestion highlighted with the arrow keys, by name: what is shown is what is added, even if its position moves.
+  const [highlighted, setHighlighted] = useState<string | null>(null);
   const listId = useId();
   const { t } = useLocale();
   const suggestions = open && suggest ? suggest(value) : [];
   const expanded = suggestions.length > 0;
+  // -1 when nothing is highlighted, or the highlighted name is no longer shown: Enter then adds exactly what was typed.
+  const active = highlighted === null ? -1 : suggestions.indexOf(highlighted);
   const optionId = (position: number) => `${listId}-${position}`;
 
   function close() {
     setOpen(false);
-    setActive(-1);
+    setHighlighted(null);
   }
 
   function add(name: string) {
@@ -40,7 +42,7 @@ export function GroceryInput({ onAdd, placeholder, addLabel, docked = false, sug
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = suggestions[active] ?? value.trim();
+    const name = (active >= 0 ? suggestions[active] : undefined) ?? value.trim();
     if (name) add(name);
   }
 
@@ -50,8 +52,8 @@ export function GroceryInput({ onAdd, placeholder, addLabel, docked = false, sug
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     const last = suggestions.length - 1;
-    if (event.key === 'ArrowDown') setActive(active >= last ? 0 : active + 1);
-    else setActive(active <= 0 ? last : active - 1);
+    const next = event.key === 'ArrowDown' ? (active >= last ? 0 : active + 1) : active <= 0 ? last : active - 1;
+    setHighlighted(suggestions[next]);
   }
 
   return (
@@ -68,7 +70,7 @@ export function GroceryInput({ onAdd, placeholder, addLabel, docked = false, sug
         onChange={(event) => {
           setValue(event.target.value);
           setOpen(true);
-          setActive(-1);
+          setHighlighted(null);
         }}
         {...(suggest && {
           role: 'combobox',

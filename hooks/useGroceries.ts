@@ -6,6 +6,9 @@ import { GroceryError, type GroceryErrorCode, type GroceryService, type MoveUndo
 import type { CategoryMap, LearnedCategories } from '../types/category';
 import type { GroceryItem } from '../types/grocery';
 
+// Shared while learned names are not loaded yet, so the same empty map is returned on every render.
+const NO_LEARNED: LearnedCategories = {};
+
 type Snapshot = {
   householdId: string;
   items: GroceryItem[];
@@ -55,7 +58,7 @@ export function useGroceries(householdId: string, uid: string, service: GroceryS
   }, []);
 
   const current = snapshot?.householdId === householdId ? snapshot : null;
-  const learnedMap = learned?.householdId === householdId ? learned.map : {};
+  const learnedMap = learned?.householdId === householdId ? learned.map : NO_LEARNED;
 
   // Resolves to what Undo needs, or null when the move failed (the error is shown).
   const moveItem = async (item: GroceryItem, category: string, remember: boolean): Promise<MoveUndo | null> => {
