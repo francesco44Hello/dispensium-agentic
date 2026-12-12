@@ -8,6 +8,9 @@
   align-items: center;
   gap: 12px;
   font-size: 1.125rem;
+  /* A long name without spaces wraps. Wider than the screen, it would make phones enlarge the page and push the
+     bottom bar out of view. */
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
