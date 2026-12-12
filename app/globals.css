@@ -43,6 +43,7 @@ body {
   background: linear-gradient(to bottom, #b7b1f2, #fdb7ea);
   background-attachment: fixed !important;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .viewport {
@@ -52,6 +53,7 @@ body {
   gap: 16px;
   max-width: 480px;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   padding: 16px;
 }
