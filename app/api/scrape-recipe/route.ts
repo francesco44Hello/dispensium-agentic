@@ -14,10 +14,15 @@ const MESSAGE: Record<RecipeImportErrorCode, string> = {
   'blocked-address': 'That link cannot be imported.',
   'too-many-redirects': 'That page redirects too many times.',
   'fetch-failed': 'Could not open that page.',
+  'site-refused': 'This site does not allow automatic import.',
+  'timed-out': 'That site took too long to answer.',
   'no-recipe': 'Could not find a recipe on this page.',
   'too-large': 'That page is too large to import.',
   'not-an-image': 'That link is not a photo.',
 };
+
+// Only the site's name goes in the log: the rest of a link can carry private tokens.
+const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : 'not a link');
 
 export async function POST(request: Request) {
   // Only signed-in users can use the importers, so the server is never an anonymous fetch proxy.
@@ -49,7 +54,8 @@ export async function POST(request: Request) {
     return NextResponse.json(await importRecipeFromUrl(url));
   } catch (error) {
     if (error instanceof RecipeImportError) {
-      return NextResponse.json({ error: MESSAGE[error.code] }, { status: RECIPE_IMPORT_STATUS[error.code] });
+      console.warn('Recipe import failed:', { code: error.code, detail: error.detail, host: hostOf(url) });
+      return NextResponse.json({ error: MESSAGE[error.code], code: error.code }, { status: RECIPE_IMPORT_STATUS[error.code] });
     }
     console.error('Recipe import failed:', error);
     return NextResponse.json({ error: 'Import failed. Try again later.' }, { status: 500 });

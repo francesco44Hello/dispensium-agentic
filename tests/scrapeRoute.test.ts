@@ -27,7 +27,10 @@ describe('POST /api/scrape-recipe', () => {
   it('rejects a non-https URL with a readable message', async () => {
     const response = await post(JSON.stringify({ url: 'http://example.com/recipe' }));
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'Use a full https link, for example https://site.com/recipe.' });
+    expect(await response.json()).toEqual({
+      error: 'Use a full https link, for example https://site.com/recipe.',
+      code: 'invalid-url',
+    });
   });
 
   it('refuses a local address', async () => {
