@@ -23,6 +23,7 @@
   width: 85vw;
   max-width: 400px;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   color: var(--primary-color);
   background: linear-gradient(to bottom, #b7b1f2, #fdb7ea);
