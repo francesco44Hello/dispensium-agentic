@@ -1,6 +1,6 @@
 # Shopping list: less clutter above the list
 
-Status: round 2. Decided: the add box moves to the bottom; By category / By shop moves into Customize (option A sheet); shop tabs stay. Open: the bar look and how to clear ticked items.
+Status: approved and built (round 3). Glass add bar shaped like the bottom nav, ticked items in "In the basket" with Clear, By category / By shop inside Customize, shop tabs stay. Basket rows have no ⋮: a ticked item is already bought.
 
 ## Problem
 With shops set up, the first item starts almost halfway down the phone screen. Above it sit: the "What's missing?" title, Customize, the add box, the By category / By shop switch, and the shop tabs.
