@@ -17,12 +17,15 @@ const TIMEOUT_MS = 8000;
 export interface PageResponse {
   status: number;
   location?: string;
+  // Cloudflare answered with a "prove you are human" page instead of the real one.
+  challenged?: boolean;
   body: string;
 }
 
 export interface ImageResponse {
   status: number;
   location?: string;
+  challenged?: boolean;
   contentType: string;
   bytes: Buffer;
 }
@@ -58,9 +61,24 @@ export function createPinnedLookup(resolve: (host: string) => Promise<LookupAddr
         if (wantsAll) callback(null, addresses, 0);
         else callback(null, addresses[0].address, addresses[0].family);
       },
-      () => callback(new RecipeImportError('fetch-failed'), '', 0),
+      () => callback(new RecipeImportError('fetch-failed', 'dns'), '', 0),
     );
   };
+}
+
+// Statuses a site uses to turn an automatic visitor away, as opposed to a missing page or a broken server.
+const REFUSED_STATUSES = new Set([401, 403, 429, 451]);
+
+function responseFailure({ status, challenged }: { status: number; challenged?: boolean }): RecipeImportError {
+  const detail = challenged ? `status ${status}, cloudflare challenge` : `status ${status}`;
+  return new RecipeImportError(challenged || REFUSED_STATUSES.has(status) ? 'site-refused' : 'fetch-failed', detail);
+}
+
+// Our own errors pass through. Anything else keeps only its system code (ECONNRESET, CERT_HAS_EXPIRED...).
+export function networkFailure(error: unknown): RecipeImportError {
+  if (error instanceof RecipeImportError) return error;
+  const code = error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : 'network';
+  return new RecipeImportError('fetch-failed', code);
 }
 
 const resolveHost = (host: string): Promise<LookupAddress[]> =>
@@ -71,6 +89,7 @@ const resolveHost = (host: string): Promise<LookupAddress[]> =>
 interface NetworkResponse {
   status: number;
   location?: string;
+  challenged?: boolean;
   contentType: string;
   bytes: Buffer;
 }
@@ -79,7 +98,7 @@ interface NetworkResponse {
 // Redirect bodies are not read. The whole request has a deadline, because idle timeouts reset on every byte.
 function requestOverNetwork(url: URL, maxBytes: number): Promise<NetworkResponse> {
   return new Promise((resolve, reject) => {
-    const deadline = setTimeout(() => req.destroy(new RecipeImportError('fetch-failed')), TIMEOUT_MS);
+    const deadline = setTimeout(() => req.destroy(new RecipeImportError('timed-out')), TIMEOUT_MS);
     const req = httpsRequest(
       url,
       {
@@ -91,6 +110,7 @@ function requestOverNetwork(url: URL, maxBytes: number): Promise<NetworkResponse
       (res) => {
         const status = res.statusCode ?? 0;
         const contentType = res.headers['content-type'] ?? '';
+        const challenged = res.headers['cf-mitigated'] === 'challenge';
         if (status >= 300 && status < 400) {
           res.resume();
           resolve({ status, location: res.headers.location, contentType, bytes: Buffer.alloc(0) });
@@ -107,20 +127,20 @@ function requestOverNetwork(url: URL, maxBytes: number): Promise<NetworkResponse
           }
           chunks.push(chunk);
         });
-        res.on('end', () => resolve({ status, contentType, bytes: Buffer.concat(chunks) }));
-        res.on('error', () => reject(new RecipeImportError('fetch-failed')));
+        res.on('end', () => resolve({ status, challenged, contentType, bytes: Buffer.concat(chunks) }));
+        res.on('error', (error) => reject(networkFailure(error)));
       },
     );
-    req.on('timeout', () => req.destroy(new RecipeImportError('fetch-failed')));
+    req.on('timeout', () => req.destroy(new RecipeImportError('timed-out')));
     req.on('close', () => clearTimeout(deadline));
-    req.on('error', (error) => reject(error instanceof RecipeImportError ? error : new RecipeImportError('fetch-failed')));
+    req.on('error', (error) => reject(networkFailure(error)));
     req.end();
   });
 }
 
 const fetchPageOverNetwork = async (url: URL): Promise<PageResponse> => {
   const response = await requestOverNetwork(url, MAX_PAGE_BYTES);
-  return { status: response.status, location: response.location, body: response.bytes.toString('utf8') };
+  return { status: response.status, location: response.location, challenged: response.challenged, body: response.bytes.toString('utf8') };
 };
 
 const fetchImageOverNetwork = (url: URL): Promise<ImageResponse> => requestOverNetwork(url, MAX_IMAGE_BYTES);
@@ -140,7 +160,7 @@ async function assertPublicHost(url: URL, lookup: ImportDeps['lookup']): Promise
   try {
     addresses = await lookup(host);
   } catch {
-    throw new RecipeImportError('fetch-failed');
+    throw new RecipeImportError('fetch-failed', 'dns');
   }
   if (hasNonPublicAddress(addresses)) throw new RecipeImportError('blocked-address');
 }
@@ -166,17 +186,17 @@ export async function importRecipeFromUrl(rawUrl: string, deps: ImportDeps = def
     try {
       response = await deps.fetchPage(url);
     } catch (error) {
-      throw error instanceof RecipeImportError ? error : new RecipeImportError('fetch-failed');
+      throw networkFailure(error);
     }
 
     if (response.status >= 300 && response.status < 400) {
-      if (!response.location) throw new RecipeImportError('fetch-failed');
+      if (!response.location) throw responseFailure(response);
       if (hop >= MAX_REDIRECTS) throw new RecipeImportError('too-many-redirects');
       url = nextLocation(response.location, url);
       continue;
     }
 
-    if (response.status < 200 || response.status >= 300) throw new RecipeImportError('fetch-failed');
+    if (response.status < 200 || response.status >= 300) throw responseFailure(response);
 
     const recipe = extractRecipe(response.body);
     if (!recipe) throw new RecipeImportError('no-recipe');
@@ -196,10 +216,10 @@ export async function importImageFromUrl(
   try {
     response = await deps.fetchImage(url);
   } catch (error) {
-    throw error instanceof RecipeImportError ? error : new RecipeImportError('fetch-failed');
+    throw networkFailure(error);
   }
 
-  if (response.status < 200 || response.status >= 300) throw new RecipeImportError('fetch-failed');
+  if (response.status < 200 || response.status >= 300) throw responseFailure(response);
   const contentType = response.contentType.split(';')[0].trim();
   if (!isAllowedImageType(contentType)) throw new RecipeImportError('not-an-image');
   return { bytes: response.bytes, contentType };
