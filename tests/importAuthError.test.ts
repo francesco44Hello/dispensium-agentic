@@ -28,6 +28,8 @@ describe('RECIPE_IMPORT_STATUS', () => {
       'blocked-address': 400,
       'too-many-redirects': 502,
       'fetch-failed': 502,
+      'site-refused': 502,
+      'timed-out': 504,
       'no-recipe': 404,
       'too-large': 413,
       'not-an-image': 415,

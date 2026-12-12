@@ -1,0 +1,52 @@
+/* Set apart from the items still to buy, on top of the list's own gap. */
+.basket {
+  margin-top: 20px;
+}
+
+/* Shares the category heading (line underneath) from CategoryGroup.module.css; the title and Clear sit at each end. */
+.heading {
+  justify-content: space-between;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--font-weight-brand);
+  text-transform: none;
+}
+
+.clear {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: -4px 0;
+  padding: 0 14px 0 10px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-brand);
+  text-transform: none;
+  color: var(--primary-color);
+  background: var(--primary-button);
+  border: 2px solid var(--primary-color);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.clear svg {
+  font-size: 1.25rem;
+}
+
+.clear:focus-visible {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* Already bought: faded, still readable, still tappable to untick. */
+.items {
+  opacity: 0.75;
+}

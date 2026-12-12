@@ -18,7 +18,12 @@
   gap: 24px;
 }
 
+/* Desktop: this adds to AppShell's 32px bottom padding so the last item clears the 80px add bar. */
 @media (min-width: 1024px) {
+  .list {
+    padding-bottom: 72px;
+  }
+
   .groups {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -69,43 +74,21 @@
   font-weight: var(--font-weight-brand);
 }
 
-/* Fixed 24px above the bottom bar. The wrapper ignores pointer events so only the button blocks taps. */
-.footer {
-  position: fixed;
-  bottom: calc(var(--nav-height) + 24px);
-  left: 50%;
-  z-index: 5;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  max-width: 480px;
-  padding: 0 16px;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
+/* The Customize sheet's Done button: header green with a soft green shadow. */
 .complete {
-  pointer-events: auto;
   height: 56px;
   padding: 0 32px;
   font-size: 1.125rem;
   font-weight: var(--font-weight-brand);
   color: var(--primary-color);
-  background-color: #bcbfc2;
+  background-color: var(--primary-button);
   border: none;
   border-radius: 30px;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-/* Legacy enabled button: header green with a soft green shadow. */
-.complete:not(:disabled) {
-  background-color: var(--primary-button);
   box-shadow: 0 4px 6px rgba(40, 167, 69, 0.2);
   cursor: pointer;
 }
 
-/* Inside the Customize sheet the Done button sits in the footer row, not fixed above the nav. */
+/* Done sits in the sheet's footer row. */
 .done {
   height: 48px;
   padding: 0 28px;
@@ -146,7 +129,7 @@
   font-size: 1.4rem;
 }
 
-/* "Added to Conad": floats above Grocery completed for a few seconds. */
+/* "Added to Conad" and "Moved…": float just above the add bar for a few seconds. */
 .addedToast {
   position: fixed;
   bottom: calc(var(--nav-height) + 96px);
@@ -184,4 +167,20 @@
   outline: 3px solid var(--secondary-color);
   outline-offset: -3px;
   border-radius: 12px;
+}
+
+/* "Show the list" above the By category / By shop switch in the Customize sheet. */
+.sheetLabel {
+  margin: 0 0 -4px;
+  font-size: 1.05rem;
+  font-weight: var(--font-weight-brand);
+  color: var(--primary-color);
+}
+
+.sheetDivider {
+  width: 100%;
+  height: 2px;
+  margin: 2px 0;
+  background: var(--muted);
+  border: none;
 }
