@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { addItem, signUp } from './helpers';
+import { addItem, signUp, showList } from './helpers';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Customize your list' });
 
@@ -22,7 +22,7 @@ test('creates a shop, assigns a category and shows the list by shop', async ({ p
   await expect(sheet(page).getByRole('region', { name: 'Conad' }).getByRole('button', { name: 'dairy' })).toBeVisible();
   await sheet(page).getByRole('button', { name: 'Done' }).click();
 
-  await page.getByRole('button', { name: 'By shop' }).click();
+  await showList(page, 'By shop');
   const banners = page.getByRole('heading', { name: /items?$/ });
   await expect(banners).toHaveText(['Conad1 item', 'Any shop2 items']);
   await expect(page.getByRole('checkbox', { name: 'Whole milk' })).toBeVisible();

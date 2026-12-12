@@ -26,6 +26,7 @@ export function GroceryItemRow({ item, onToggle, onMove }: GroceryItemRowProps) 
         <input
           type="checkbox"
           checked={item.completed}
+          data-item-id={item.id}
           onChange={() => onToggle(item.id, !item.completed)}
         />
         <span className={item.completed ? styles.done : undefined}>{item.name}</span>

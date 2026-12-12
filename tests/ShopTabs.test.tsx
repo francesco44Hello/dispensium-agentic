@@ -127,9 +127,26 @@ describe('shop tabs (By shop view)', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('moves a ticked item from its shop into the basket, keeps the shop tab, and counts the banner by what is left', async () => {
+    await setup();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'milk' }));
+
+    const basket = await screen.findByRole('region', { name: 'In the basket · 1' });
+    expect(within(basket).getByRole('checkbox', { name: 'milk' })).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getAllByRole('heading', { name: /items?$/ }).map((h) => h.textContent)[0]).toBe('Conad2 items'),
+    );
+
+    selectChip(/^Casa del Detersivo/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'soap' }));
+    await screen.findByRole('region', { name: 'In the basket · 2' });
+    expect(screen.getByRole('tab', { name: /^Casa del Detersivo/ }).getAttribute('aria-selected')).toBe('true');
+  });
+
   it('has no shop chips in the By category view', async () => {
     await setup();
-    fireEvent.click(screen.getByRole('button', { name: 'By category' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Customize list' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Customize your list' })).getByRole('button', { name: 'By category' }));
     await waitFor(() => expect(screen.queryByRole('tablist', { name: 'Shops' })).toBeNull());
   });
 
