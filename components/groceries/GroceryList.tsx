@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { MdChecklist, MdChevronRight, MdStorefront, MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
 import { groupByShop } from '../../utils/groupByShop';
 import { splitBasket, stillToBuy } from '../../utils/basket';
 import { getCategory, mergeCategoryMaps } from '../../utils/categorize';
 import { sanitizeInput } from '../../utils/sanitizeInput';
+import { buildSuggestionIndex, suggestItems } from '../../utils/suggestItems';
 import { ALL_TAB, buildShopTabs, nextShopTab, resolveShopTab, shopTabForCategory, shopTabKey } from '../../utils/shopTabs';
 import { defaultCategoryMap } from '../../constants/categories';
 import { useGroceries } from '../../hooks/useGroceries';
@@ -133,8 +134,20 @@ export function GroceryList({
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[data-item-id]') ?? [];
-    Array.from(boxes).find((box) => box.dataset.itemId === pending.id)?.focus();
+    // preventScroll: the page stays where the person is, even when the item went to the basket far below.
+    Array.from(boxes).find((box) => box.dataset.itemId === pending.id)?.focus({ preventScroll: true });
   }, [items]);
+
+  // Suggestions come from what the app already has in memory: this list, the names the household taught it and the
+  // built-in products. Nothing is requested while typing.
+  const suggestionIndex = useMemo(
+    () =>
+      buildSuggestionIndex(
+        [...(items ?? []).map((item) => item.name), ...Object.keys(learned)],
+        Object.values(mergeCategoryMaps(defaultCategoryMap, categoryMap)).flat(),
+      ),
+    [items, learned, categoryMap],
+  );
 
   if (items === null) {
     return (
@@ -240,7 +253,11 @@ export function GroceryList({
       </div>
 
       {/* First in reading order, but shown as a glass bar fixed above the bottom nav. */}
-      <GroceryInput docked onAdd={(name) => void add(name)} />
+      <GroceryInput
+        docked
+        onAdd={(name) => void add(name)}
+        suggest={(text) => suggestItems(text, suggestionIndex, toBuy.map((item) => item.name))}
+      />
 
       {error && (
         <p role="alert" className={styles.error}>
