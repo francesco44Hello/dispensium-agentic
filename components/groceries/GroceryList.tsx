@@ -134,7 +134,8 @@ export function GroceryList({
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
     const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[data-item-id]') ?? [];
-    Array.from(boxes).find((box) => box.dataset.itemId === pending.id)?.focus();
+    // preventScroll: the page stays where the person is, even when the item went to the basket far below.
+    Array.from(boxes).find((box) => box.dataset.itemId === pending.id)?.focus({ preventScroll: true });
   }, [items]);
 
   // Suggestions come from what the app already has in memory: this list, the names the household taught it and the
