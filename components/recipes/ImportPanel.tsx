@@ -4,9 +4,25 @@ import { useState, type FormEvent } from 'react';
 import { MdFileDownload } from 'react-icons/md';
 import type { ExtractedRecipe } from '../../types/recipe';
 import { isExtractedRecipe } from '../../utils/isExtractedRecipe';
+import type { RecipeImportErrorCode } from '../../utils/recipeImportError';
+import type { MessageKey } from '../../i18n/messages';
 import { currentIdToken } from '../../services/authClient';
 import styles from './ImportPanel.module.css';
 import { useLocale } from '../i18n/LocaleProvider';
+
+const ERROR_KEYS: Record<RecipeImportErrorCode, MessageKey> = {
+  'invalid-url': 'recipes.importError.invalidUrl',
+  'blocked-address': 'recipes.importError.blockedAddress',
+  'too-many-redirects': 'recipes.importError.fetchFailed',
+  'fetch-failed': 'recipes.importError.fetchFailed',
+  'site-refused': 'recipes.importError.siteRefused',
+  'timed-out': 'recipes.importError.timedOut',
+  'no-recipe': 'recipes.importError.noRecipe',
+  'too-large': 'recipes.importError.tooLarge',
+  'not-an-image': 'recipes.importFailed',
+};
+
+const isErrorCode = (code: unknown): code is RecipeImportErrorCode => typeof code === 'string' && Object.hasOwn(ERROR_KEYS, code);
 
 interface Props {
   onImported: (recipe: ExtractedRecipe) => void;
@@ -31,6 +47,9 @@ export function ImportPanel({ onImported }: Props) {
       });
       const data: unknown = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (typeof data === 'object' && data !== null && 'code' in data && isErrorCode(data.code)) {
+          throw new Error(t(ERROR_KEYS[data.code]));
+        }
         const message = typeof data === 'object' && data !== null && 'error' in data ? String(data.error) : '';
         throw new Error(message || 'Import failed. Try another link.');
       }

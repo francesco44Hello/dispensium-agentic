@@ -3,7 +3,7 @@ import { isPublicAddress } from '../utils/isPublicAddress';
 import { parseImportUrl } from '../utils/importUrl';
 import { extractRecipe } from '../utils/recipeJsonLd';
 import { isExtractedRecipe } from '../utils/isExtractedRecipe';
-import { createPinnedLookup, importRecipeFromUrl, type PageResponse } from '../services/recipeImportService';
+import { createPinnedLookup, importRecipeFromUrl, networkFailure, type PageResponse } from '../services/recipeImportService';
 import { RecipeImportError } from '../utils/recipeImportError';
 
 describe('isPublicAddress', () => {
@@ -218,5 +218,47 @@ describe('importRecipeFromUrl', () => {
 
     const plain = vi.fn(async () => pageOf('<html>no recipe</html>'));
     await expect(importRecipeFromUrl('https://example.com/a', { fetchPage: plain, lookup: publicLookup })).rejects.toMatchObject({ code: 'no-recipe' });
+  });
+});
+
+describe('why an import failed', () => {
+  const publicHost = async () => [{ address: '93.184.216.34' }];
+  const failWith = (response: Partial<PageResponse>) =>
+    importRecipeFromUrl('https://example.com/a', {
+      fetchPage: async () => ({ status: 200, body: '', ...response }),
+      lookup: publicHost,
+    });
+
+  it.each([401, 403, 429, 451])('says the site refused us on a %i, and keeps the status for the log', async (status) => {
+    await expect(failWith({ status })).rejects.toMatchObject({ code: 'site-refused', detail: `status ${status}` });
+  });
+
+  it('says the site refused us when Cloudflare answers with a challenge, whatever the status', async () => {
+    await expect(failWith({ status: 503, challenged: true })).rejects.toMatchObject({
+      code: 'site-refused',
+      detail: 'status 503, cloudflare challenge',
+    });
+  });
+
+  it.each([404, 500, 503])('keeps a plain %i as a page that could not be opened', async (status) => {
+    await expect(failWith({ status })).rejects.toMatchObject({ code: 'fetch-failed', detail: `status ${status}` });
+  });
+
+  it('names the failure when the host cannot be found', async () => {
+    const lookup = async () => Promise.reject(new Error('ENOTFOUND'));
+    await expect(importRecipeFromUrl('https://example.com/a', { fetchPage: vi.fn(), lookup })).rejects.toMatchObject({
+      code: 'fetch-failed',
+      detail: 'dns',
+    });
+  });
+
+  it('keeps the system code of a network error, and passes our own errors through', () => {
+    expect(networkFailure(Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }))).toMatchObject({
+      code: 'fetch-failed',
+      detail: 'ECONNRESET',
+    });
+    expect(networkFailure(new Error('odd'))).toMatchObject({ code: 'fetch-failed', detail: 'network' });
+    const timedOut = new RecipeImportError('timed-out');
+    expect(networkFailure(timedOut)).toBe(timedOut);
   });
 });
