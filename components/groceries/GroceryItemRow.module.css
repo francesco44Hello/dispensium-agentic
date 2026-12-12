@@ -57,21 +57,30 @@
   flex-shrink: 0;
   align-items: center;
   gap: 2px;
-  height: 44px;
-  margin: -10px 0;
-  padding: 0 8px 0 14px;
+  position: relative;
+  height: 30px;
+  margin: -3px 0;
+  padding: 0 4px 0 10px;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: var(--font-weight-brand);
   color: var(--primary-color);
   background: transparent;
   border: 2px dashed var(--primary-color);
-  border-radius: 22px;
+  border-radius: 15px;
   cursor: pointer;
 }
 
+/* The pill is small so pills in neighbouring rows don't touch; the tap area is still 44px tall
+   (inset counts from inside the 2px border: 26 + 9 + 9). */
+.choose::after {
+  position: absolute;
+  inset: -9px -2px;
+  content: '';
+}
+
 .choose svg {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
 }
 
 /* Every other item: a quiet ⋮. */
