@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { addItem, signUp } from './helpers';
+import { addItem, signUp, showList } from './helpers';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Customize your list' });
 const chips = (page: Page) => page.getByRole('tablist', { name: 'Shops' });
@@ -23,7 +23,7 @@ test('shows one shop at a time, moves on with Next, and remembers the shop', asy
   await addShopWith(page, 'Conad', 'dairy');
   await addShopWith(page, 'Casa del Detersivo', 'household');
   await sheet(page).getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'By shop' }).click();
+  await showList(page, 'By shop');
 
   await expect(chips(page).getByRole('tab')).toHaveText(['All4', 'Conad2', 'Casa del Detersivo1', 'Any shop1']);
 
@@ -43,7 +43,7 @@ test('shows one shop at a time, moves on with Next, and remembers the shop', asy
   await expect(page.getByRole('status')).toHaveText('Added to Conad');
 
   // Switching views and back keeps the chosen shop.
-  await page.getByRole('button', { name: 'By category' }).click();
-  await page.getByRole('button', { name: 'By shop' }).click();
+  await showList(page, 'By category');
+  await showList(page, 'By shop');
   await expect(chips(page).getByRole('tab', { name: /^Any shop/ })).toHaveAttribute('aria-selected', 'true');
 });

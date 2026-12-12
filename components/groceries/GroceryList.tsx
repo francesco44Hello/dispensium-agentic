@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } f
 import { MdChecklist, MdChevronRight, MdStorefront, MdTune } from 'react-icons/md';
 import { groupByCategory } from '../../utils/groupByCategory';
 import { groupByShop } from '../../utils/groupByShop';
+import { splitBasket, stillToBuy } from '../../utils/basket';
 import { getCategory, mergeCategoryMaps } from '../../utils/categorize';
 import { sanitizeInput } from '../../utils/sanitizeInput';
 import { ALL_TAB, buildShopTabs, nextShopTab, resolveShopTab, shopTabForCategory, shopTabKey } from '../../utils/shopTabs';
@@ -22,6 +23,7 @@ import type { PreferenceService } from '../../services/preferenceService';
 import type { ShopErrorCode, ShopService } from '../../services/shopService';
 import type { GroceryErrorCode, GroceryService, MoveUndo } from '../../services/groceryService';
 import type { GroceryItem } from '../../types/grocery';
+import { Basket } from './Basket';
 import { CategoryGroup } from './CategoryGroup';
 import { CategoryOrderList } from './CategoryOrderList';
 import { CustomizeSheet } from './CustomizeSheet';
@@ -54,6 +56,9 @@ type Tab = 'order' | 'shops';
 
 // One toast at a time: where a new item went, or a move with its Undo.
 type Toast = { kind: 'added'; shop: string } | { kind: 'moved'; text: string; category: string; undo: MoveUndo };
+
+// The item whose checkbox keeps focus, and the state its tick asked for (focus waits for that state to land).
+type PendingFocus = { id: string; completed: boolean };
 
 type GroceryListProps = {
   householdId: string;
@@ -94,6 +99,10 @@ export function GroceryList({
   const moveOpenerRef = useRef<HTMLElement | null>(null);
   const closeMove = useCallback(() => setMoving(null), []);
   const undoRef = useRef<HTMLButtonElement>(null);
+  // The section, the list heading, and the item whose checkbox keeps focus after it moves between groups.
+  const listRef = useRef<HTMLElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const focusItemRef = useRef<PendingFocus | null>(null);
   const { t } = useLocale();
 
   useEffect(() => {
@@ -107,6 +116,26 @@ export function GroceryList({
     if (toast?.kind === 'moved') undoRef.current?.focus();
   }, [toast]);
 
+  // A tick moves the row to another group, which remounts it and drops focus; put focus back on the same item.
+  // Wait for the write to land (the item shows the requested state), so an earlier change from someone else
+  // does not use up the pending focus.
+  useEffect(() => {
+    const pending = focusItemRef.current;
+    if (pending === null || items === null) return;
+    const item = items.find((candidate) => candidate.id === pending.id);
+    if (item === undefined) {
+      focusItemRef.current = null;
+      return;
+    }
+    if (item.completed !== pending.completed) return;
+    focusItemRef.current = null;
+    // Only take focus back when the remounted row dropped it, never from wherever the person has moved on to.
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    const boxes = listRef.current?.querySelectorAll<HTMLInputElement>('input[data-item-id]') ?? [];
+    Array.from(boxes).find((box) => box.dataset.itemId === pending.id)?.focus();
+  }, [items]);
+
   if (items === null) {
     return (
       <p role="status" className={styles.status}>
@@ -115,7 +144,8 @@ export function GroceryList({
     );
   }
 
-  const hasCompleted = items.some((item) => item.completed);
+  // Ticked items leave their groups for the basket at the end of the list.
+  const { toBuy, basket } = splitBasket(items);
   // The person's order once they saved one; otherwise today's first-appearance order.
   const order = categoryOrder.saved?.length ? categoryOrder.order : [];
   // The switch shows only once the household has a shop; without shops the list is always By category.
@@ -160,6 +190,22 @@ export function GroceryList({
     void undoMove(undo);
   };
 
+  const toggleItem = (id: string, completed: boolean) => {
+    const pending: PendingFocus = { id, completed };
+    focusItemRef.current = pending;
+    // A failed save leaves the item where it was, so nothing should take focus later.
+    void setCompleted(id, completed).then((ok) => {
+      if (!ok && focusItemRef.current === pending) focusItemRef.current = null;
+    });
+  };
+
+  // Clear unmounts the basket, so focus goes to the list heading rather than being lost.
+  // preventScroll keeps a long list where it is instead of jumping to the top.
+  const clearBasket = () => {
+    void clearCompleted();
+    titleRef.current?.focus({ preventScroll: true });
+  };
+
   // Other has no icon, so a move to Other shows the text alone.
   const movedIcon = toast?.kind === 'moved' ? CATEGORY_ICONS[toast.category] : undefined;
 
@@ -176,9 +222,11 @@ export function GroceryList({
   };
 
   return (
-    <section className={styles.list}>
+    <section ref={listRef} className={styles.list}>
       <div className={styles.titleRow}>
-        <h2 className={styles.title}>{t('grocery.title')}</h2>
+        <h2 ref={titleRef} tabIndex={-1} className={styles.title}>
+          {t('grocery.title')}
+        </h2>
         <button
           ref={customizeRef}
           type="button"
@@ -191,26 +239,8 @@ export function GroceryList({
         </button>
       </div>
 
-      <GroceryInput onAdd={(name) => void add(name)} />
-
-      {shops.shops.length > 0 && (
-        <div className={segmented.segmented} role="group" aria-label={t('list.groupBy')}>
-          <button type="button" aria-pressed={!byShop} onClick={() => void listView.setView('category')}>
-            <MdChecklist aria-hidden="true" />
-            {t('list.byCategory')}
-          </button>
-          <button type="button" aria-pressed={byShop} onClick={() => void listView.setView('shop')}>
-            <MdStorefront aria-hidden="true" />
-            {t('list.byShop')}
-          </button>
-        </div>
-      )}
-
-      {listView.failed && (
-        <p role="alert" className={styles.error}>
-          {t('list.viewSaveError')}
-        </p>
-      )}
+      {/* First in reading order, but shown as a glass bar fixed above the bottom nav. */}
+      <GroceryInput docked onAdd={(name) => void add(name)} />
 
       {error && (
         <p role="alert" className={styles.error}>
@@ -226,18 +256,18 @@ export function GroceryList({
           <div id={shopPanelId} role="tabpanel" aria-labelledby={shopTabId(shopTab)}>
             {shopTab === ALL_TAB ? (
               <div className={styles.shopSections}>
-                {(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
-                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={setCompleted} onMove={openMove} />
+                {stillToBuy(shopTabs.find((tab) => tab.key === ALL_TAB)?.sections ?? []).map((section) => (
+                  <ShopSection key={section.shop?.id ?? 'any'} section={section} onToggle={toggleItem} onMove={openMove} />
                 ))}
               </div>
             ) : (
               <div className={styles.groups}>
-                {shownShop?.sections.flatMap((section) => section.groups).map((group) => (
+                {stillToBuy(shownShop?.sections ?? []).flatMap((section) => section.groups).map((group) => (
                   <CategoryGroup
                     key={group.category}
                     category={group.category}
                     items={group.items}
-                    onToggle={setCompleted}
+                    onToggle={toggleItem}
                     onMove={openMove}
                   />
                 ))}
@@ -272,23 +302,19 @@ export function GroceryList({
 
       {items.length > 0 && !byShop && (
         <div className={styles.groups}>
-          {groupByCategory(items, order).map((group) => (
+          {groupByCategory(toBuy, order).map((group) => (
             <CategoryGroup
               key={group.category}
               category={group.category}
               items={group.items}
-              onToggle={setCompleted}
+              onToggle={toggleItem}
               onMove={openMove}
             />
           ))}
         </div>
       )}
 
-      <div className={styles.footer}>
-        <button type="button" className={styles.complete} onClick={clearCompleted} disabled={!hasCompleted}>
-          {t('grocery.completed')}
-        </button>
-      </div>
+      <Basket items={basket} onToggle={toggleItem} onClear={clearBasket} />
 
       {moving !== null && (
         <MoveCategorySheet
@@ -308,34 +334,57 @@ export function GroceryList({
           hint={tab === 'order' ? t('customize.orderHint') : t('shops.hint')}
           hintIcon={tab === 'order' ? 'person' : 'group'}
           tabs={
-            <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
-              <button
-                ref={orderTabRef}
-                id={tabId('order')}
-                type="button"
-                role="tab"
-                aria-selected={tab === 'order'}
-                aria-controls={panelId}
-                onKeyDown={onTabKey}
-                onClick={() => setTab('order')}
-              >
-                <MdTune aria-hidden="true" />
-                {t('customize.tabOrder')}
-              </button>
-              <button
-                ref={shopsTabRef}
-                id={tabId('shops')}
-                type="button"
-                role="tab"
-                aria-selected={tab === 'shops'}
-                aria-controls={panelId}
-                onKeyDown={onTabKey}
-                onClick={() => setTab('shops')}
-              >
-                <MdStorefront aria-hidden="true" />
-                {t('customize.tabShops')}
-              </button>
-            </div>
+            <>
+              {shops.shops.length > 0 && (
+                <>
+                  <p className={styles.sheetLabel}>{t('list.showList')}</p>
+                  <div className={segmented.segmented} role="group" aria-label={t('list.groupBy')}>
+                    <button type="button" aria-pressed={!byShop} onClick={() => void listView.setView('category')}>
+                      <MdChecklist aria-hidden="true" />
+                      {t('list.byCategory')}
+                    </button>
+                    <button type="button" aria-pressed={byShop} onClick={() => void listView.setView('shop')}>
+                      <MdStorefront aria-hidden="true" />
+                      {t('list.byShop')}
+                    </button>
+                  </div>
+                  {listView.failed && (
+                    <p role="alert" className={styles.error}>
+                      {t('list.viewSaveError')}
+                    </p>
+                  )}
+                  <hr className={styles.sheetDivider} />
+                </>
+              )}
+              <div className={segmented.segmented} role="tablist" aria-label={t('customize.sections')}>
+                <button
+                  ref={orderTabRef}
+                  id={tabId('order')}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'order'}
+                  aria-controls={panelId}
+                  onKeyDown={onTabKey}
+                  onClick={() => setTab('order')}
+                >
+                  <MdTune aria-hidden="true" />
+                  {t('customize.tabOrder')}
+                </button>
+                <button
+                  ref={shopsTabRef}
+                  id={tabId('shops')}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === 'shops'}
+                  aria-controls={panelId}
+                  onKeyDown={onTabKey}
+                  onClick={() => setTab('shops')}
+                >
+                  <MdStorefront aria-hidden="true" />
+                  {t('customize.tabShops')}
+                </button>
+              </div>
+            </>
           }
           footer={
             <>

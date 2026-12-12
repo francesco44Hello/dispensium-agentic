@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { GroceryList } from '../components/groceries/GroceryList';
 import { LocaleProvider } from '../components/i18n/LocaleProvider';
 import { createGroceryService } from '../services/groceryService';
@@ -38,7 +38,9 @@ describe('GroceryList in Italian', () => {
     fireEvent.change(screen.getByPlaceholderText('Aggiungi un prodotto (es. mela)…'), { target: { value: 'Whole milk' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
     expect(await screen.findByRole('heading', { name: /latticini/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Spesa completata' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Whole milk' }));
+    const basket = await screen.findByRole('region', { name: 'Nel carrello · 1' });
+    expect(within(basket).getByRole('button', { name: 'Svuota il carrello' }).textContent).toBe('Svuota');
   });
 
   it('shows the Customize sheet in Italian', async () => {

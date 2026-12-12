@@ -46,3 +46,11 @@ export async function goToSignUp(page: Page) {
   await page.getByRole('link', { name: /^Create (an )?account$/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
 }
+
+// The By category / By shop switch lives in the Customize sheet, under "Show the list".
+export async function showList(page: Page, view: 'By shop' | 'By category') {
+  await page.getByRole('button', { name: 'Customize list' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Customize your list' });
+  await dialog.getByRole('button', { name: view }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+}
