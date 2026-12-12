@@ -3,6 +3,8 @@
 .page {
   display: flex;
   flex-direction: column;
+  /* Long words and links wrap instead of widening the page, which would push the bottom bar out of view on phones. */
+  overflow-wrap: anywhere;
   min-height: 100vh;
 }
 
